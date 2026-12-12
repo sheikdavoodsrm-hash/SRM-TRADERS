@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SRM TRADERS - Store & AI Assistant</title>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+  :root {
+    --primary: #b33a1e;
+    --primary-light: #ffebe6;
+    --dark: #1c1c1c;
+    --bg: #f8f8f8;
+    --white: #ffffff;
+    --green: #1c7a3e;
+    --green-light: #e8f5e9;
+    --yellow: #ffcc00;
+    --border: #e0e0e0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--dark); padding-bottom: 84px; overflow-x: clip; }
+  body.no-scroll { overflow: hidden; }
+  a { text-decoration: none; color: inherit; }
+  button { font-family: inherit; cursor: pointer; border: none; outline: none; background: none; }
+  button:active { transform: scale(0.95); }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* APP CONTAINER (overflow-x: clip keeps position:sticky working) */
+  .app-container { max-width: 480px; margin: 0 auto; background: var(--white); min-height: 100vh; position: relative; overflow-x: clip; box-shadow: 0 0 20px rgba(0,0,0,0.1); }
+
+  /* STICKY HEADER GROUP (fixes overlap between header, tabs, and search) */
+  .sticky-header { position: sticky; top: 0; z-index: 50; background: var(--primary); border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .header-top { color: white; padding: 15px 15px 10px; display: flex; justify-content: space-between; align-items: center; }
+  .location h2 { font-size: 1.1rem; display: flex; align-items: center; gap: 5px; font-weight: 700; }
+  .location p { font-size: 0.8rem; opacity: 0.85; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+  .profile-icon { width: 36px; height: 36px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; }
+  button.profile-icon { font-size: 0.9rem; }
+
+  /* TOP TABS */
+  .top-tabs { display: flex; gap: 10px; padding: 6px 15px 12px; overflow-x: auto; }
+  .top-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn { padding: 8px 16px; border-radius: 20px; border: none; font-weight: 600; font-size: 0.9rem; background: rgba(255,255,255,0.2); color: white; white-space: nowrap; transition: 0.2s; }
+  .tab-btn.active { background: white; color: var(--primary); }
+
+  /* SEARCH */
+  .search-wrap { padding: 0 15px 15px; }
+  .search-bar { background: white; border-radius: 12px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+  .search-bar input { border: none; outline: none; width: 100%; font-size: 0.95rem; font-family: inherit; color: var(--dark); background: transparent; }
+
+  /* BANNERS */
+  .banner-wrap { padding: 15px; display: flex; gap: 15px; overflow-x: auto; scroll-snap-type: x mandatory; }
+  .banner-wrap::-webkit-scrollbar { display: none; }
+  .banner { min-width: 85%; height: 140px; border-radius: 16px; scroll-snap-align: start; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding: 20px; color: white; }
+  .banner-1 { background: linear-gradient(135deg, #2d1346, #6b1e8a); }
+  .banner-2 { background: linear-gradient(135deg, #5c1a1a, #b33a1e); }
+  .banner h3 { font-size: 1.4rem; font-weight: 800; margin-bottom: 4px; text-transform: uppercase; }
+  .banner p { font-size: 0.85rem; opacity: 0.9; }
+  .banner .btn-promo { background: var(--yellow); color: var(--dark); padding: 6px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; margin-top: 10px; width: fit-content; cursor: pointer; }
+
+  /* CATEGORIES */
+  .section-title { padding: 15px 15px 10px; font-size: 1.2rem; font-weight: 700; }
+  .categories-row { display: flex; gap: 15px; padding: 0 15px 15px; overflow-x: auto; }
+  .categories-row::-webkit-scrollbar { display: none; }
+  .cat-item { text-align: center; min-width: 70px; cursor: pointer; }
+  .cat-img { width: 70px; height: 70px; border-radius: 50%; background: #f0f0f0; object-fit: cover; margin-bottom: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 2px solid white; transition: transform 0.2s, border-color 0.2s; }
+  .cat-item:hover .cat-img, .cat-item.active .cat-img { transform: scale(1.05); border-color: var(--primary); }
+  .cat-item span { font-size: 0.75rem; font-weight: 600; color: #444; }
+  .cat-item.active span { color: var(--primary); }
+
+  /* FILTERS */
+  .filters-row { display: flex; gap: 10px; padding: 10px 15px; overflow-x: auto; border-bottom: 1px solid #eee; }
+  .filters-row::-webkit-scrollbar { display: none; }
+  .filter-btn { padding: 8px 12px; border: 1px solid #ddd; border-radius: 8px; background: white; color: var(--dark); font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px; white-space: nowrap; transition: 0.2s; }
+  .filter-btn.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+
+  /* PRODUCT CAROUSELS */
+  .product-carousel { display: flex; gap: 15px; padding: 15px; overflow-x: auto; scroll-behavior: smooth; }
+  .product-carousel::-webkit-scrollbar { display: none; }
+
+  .p-card { min-width: 160px; max-width: 160px; display: flex; flex-direction: column; }
+  .p-img-wrap { position: relative; height: 140px; border-radius: 12px; overflow: hidden; margin-bottom: 10px; cursor: pointer; background: #f3f3f3; }
+  .p-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; }
+  .p-img-wrap:hover .p-img { transform: scale(1.08); }
+
+  .add-icon { position: absolute; bottom: 8px; right: 8px; min-width: 30px; height: 30px; padding: 0 6px; background: white; color: var(--green); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: 800; line-height: 1; border: 1px solid #ddd; box-shadow: 0 2px 6px rgba(0,0,0,0.2); cursor: pointer; transition: 0.15s; z-index: 2; }
+  .add-icon.in-cart { background: var(--green); color: white; border-color: var(--green); font-size: 0.85rem; }
+
+  .discount-tag { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.72); color: white; padding: 4px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; backdrop-filter: blur(4px); }
+
+  .p-brand { display: flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 600; color: #555; margin-bottom: 4px; }
+  .p-title { font-size: 0.95rem; font-weight: 700; line-height: 1.2; margin-bottom: 4px; color: var(--dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+
+  .p-pricing { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .p-old { text-decoration: line-through; color: #888; font-size: 0.8rem; }
+  .p-new { background: var(--yellow); padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 0.85rem; color: var(--dark); }
+
+  .p-rating { display: flex; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 600; }
+  .star-box { background: var(--green); color: white; padding: 2px 4px; border-radius: 4px; font-size: 0.65rem; display: flex; align-items: center; gap: 2px; }
+  .rating-count { color: #888; font-weight: 400; }
+  .p-store { font-size: 0.75rem; color: #888; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .load-more-card { min-width: 140px; height: 220px; border: 2px dashed #ddd; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px; color: var(--primary); font-weight: 700; font-size: 0.9rem; background: #fafafa; cursor: pointer; flex-shrink: 0; }
+  .load-more-card:hover { background: var(--primary-light); border-color: var(--primary); }
+
+  /* TOAST */
+  .toast-msg { position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-20px); background: var(--dark); color: white; padding: 10px 16px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; opacity: 0; pointer-events: none; transition: 0.25s; z-index: 400; box-shadow: 0 6px 18px rgba(0,0,0,0.2); }
+  .toast-msg.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* BOTTOM NAVIGATION */
+  .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: white; display: flex; justify-content: space-around; align-items: center; padding: 6px 0 14px; border-top: 1px solid #eee; z-index: 80; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #888; font-size: 0.72rem; line-height: 1.15; font-weight: 600; cursor: pointer; transition: 0.2s; }
+  .nav-item.active { color: var(--primary); }
+  .nav-icon { font-size: 1.15rem; line-height: 1; }
+  .cart-badge { position: absolute; top: -4px; right: -10px; background: var(--primary); color: white; font-size: 0.62rem; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+
+  /* PRODUCT POP-UP (MODAL) */
+  .prod-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 150; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; padding: 20px; }
+  .prod-modal-overlay.open { opacity: 1; pointer-events: auto; }
+  .prod-modal { background: white; border-radius: 20px; width: 100%; max-width: 400px; overflow: hidden; position: relative; transform: translateY(40px) scale(0.95); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+  .prod-modal-overlay.open .prod-modal { transform: translateY(0) scale(1); }
+
+  .modal-close-btn { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; background: rgba(255,255,255,0.9); border-radius: 50%; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,0.15); color: #333; border: 1px solid #eee; transition: 0.2s; }
+  .prod-modal-img { width: 100%; height: 220px; object-fit: cover; background: #f3f3f3; }
+  .prod-modal-body { padding: 20px; }
+  .pm-brand { font-size: 0.8rem; font-weight: 700; color: #777; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .pm-title { font-size: 1.4rem; font-weight: 800; line-height: 1.2; margin-bottom: 10px; color: var(--dark); }
+  .pm-pricing { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px dashed var(--border); }
+  .pm-mrp { text-decoration: line-through; color: #888; font-size: 1rem; }
+  .pm-price { font-size: 1.6rem; font-weight: 800; color: var(--primary); }
+  .pm-discount { background: var(--green-light); color: var(--green); padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; }
+  .pm-rating { display: flex; align-items: center; gap: 6px; margin-bottom: 20px; font-size: 0.85rem; font-weight: 600; }
+  .pm-rating .star-box { font-size: 0.75rem; padding: 4px 6px; }
+  .pm-add-btn { width: 100%; background: var(--primary); color: white; font-size: 1.1rem; font-weight: 700; padding: 16px; border-radius: 12px; text-align: center; transition: 0.2s; box-shadow: 0 4px 12px rgba(179,58,30,0.3); }
+
+  /* CART & CHECKOUT DRAWERS */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); opacity: 0; pointer-events: none; transition: opacity 0.3s ease; z-index: 90; }
+  .overlay.open { opacity: 1; pointer-events: auto; }
+  #loginOverlay { z-index: 250; }
+
+  .cart-drawer { position: fixed; bottom: -100%; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; height: 80vh; background: var(--bg); z-index: 100; border-top-left-radius: 24px; border-top-right-radius: 24px; transition: bottom 0.35s cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column; }
+  .cart-drawer.open { bottom: 0; }
+  .cart-header { padding: 20px; background: white; border-top-left-radius: 24px; border-top-right-radius: 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; }
+  .cart-header h3 { font-size: 1.2rem; font-weight: 700; }
+  .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; }
+  .cart-body { flex: 1; overflow-y: auto; padding: 20px; }
+  .cart-empty { text-align: center; color: #666; margin-top: 40px; font-weight: 500; }
+  .cart-item { display: flex; justify-content: space-between; padding: 15px; background: white; border-radius: 12px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
+  .cart-item-info strong { display: block; font-size: 0.95rem; }
+  .cart-item-info span { font-size: 0.8rem; color: #666; }
+  .qty-controls { display: flex; align-items: center; gap: 12px; margin-top: 8px; border: 1px solid #ddd; width: fit-content; border-radius: 6px; padding: 4px 8px; }
+  .qty-btn { background: none; border: none; font-weight: bold; font-size: 1rem; cursor: pointer; color: var(--primary); }
+  .cart-item-price { font-weight: 700; font-size: 1rem; }
+  .cart-footer { padding: 20px; background: white; border-top: 1px solid #eee; box-shadow: 0 -4px 10px rgba(0,0,0,0.05); }
+  .total-row { display: flex; justify-content: space-between; font-weight: 800; font-size: 1.2rem; margin-bottom: 15px; }
+  .checkout-btn { display: block; width: 100%; text-align: center; background: var(--primary); color: white; font-weight: 700; padding: 16px; border-radius: 12px; text-decoration: none; font-size: 1.1rem; transition: 0.2s; border: none; }
+
+  .checkout-screen { position: fixed; inset: 0; background: var(--bg); z-index: 200; transform: translateX(100%); transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden; display: flex; flex-direction: column; }
+  .checkout-screen.open { transform: translateX(0); }
+  .checkout-header { background: var(--white); padding: 15px 20px; display: flex; align-items: center; gap: 15px; border-bottom: 1px solid var(--border); flex-shrink: 0; z-index: 10; }
+  .back-btn { font-size: 1.5rem; cursor: pointer; background: none; border: none; }
+  .checkout-title { font-weight: 700; font-size: 1.1rem; }
+  .checkout-content { padding: 15px; max-width: 480px; margin: 0 auto; width: 100%; flex: 1; overflow-y: auto; }
+  .savings-banner { background: var(--green-light); color: var(--green); padding: 12px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 8px; margin-bottom: 15px; border: 1px solid #c8e6c9; }
+  .c-card { background: var(--white); border-radius: 16px; padding: 16px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+  .address-field { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font: inherit; font-size: 0.9rem; margin-top: 9px; }
+  .address-actions { display: flex; gap: 8px; margin-top: 9px; }
+  .address-action { flex: 1; background: var(--primary-light); color: var(--primary); border-radius: 8px; padding: 10px 8px; font-size: 0.82rem; font-weight: 700; }
+  .history-sheet { position: fixed; inset: 8vh 0 0; z-index: 250; max-width: 480px; width: 100%; left: 50%; transform: translateX(-50%) translateY(110%); transition: transform 0.3s ease; background: var(--bg); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; overflow: hidden; }
+  .history-sheet.open { transform: translateX(-50%) translateY(0); }
+  .history-header { display: flex; justify-content: space-between; align-items: center; padding: 18px; background: white; border-bottom: 1px solid var(--border); }
+  .history-list { overflow-y: auto; padding: 15px; }
+  .history-order { background: white; border-radius: 12px; padding: 14px; margin-bottom: 10px; font-size: 0.85rem; white-space: pre-line; }
+  .c-item { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; border-bottom: 1px dashed var(--border); padding-bottom: 15px; }
+  .c-item-name { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.95rem; margin-bottom: 4px; }
+  .veg-icon { width: 12px; height: 12px; border: 1px solid var(--green); display: inline-flex; align-items: center; justify-content: center; border-radius: 2px; flex-shrink: 0; }
+  .veg-icon::after { content: ''; width: 6px; height: 6px; background: var(--green); border-radius: 50%; }
+  .c-item-price { text-align: right; flex-shrink: 0; }
+  .c-item-price .old { text-decoration: line-through; color: #999; font-size: 0.8rem; margin-right: 4px; }
+  .c-item-price .new { font-weight: 700; font-size: 1rem; }
+  .c-item-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .qty-box { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; gap: 12px; color: var(--primary); font-weight: 700; }
+
+  /* Missing CSS fixed for .action-row and .action-btn */
+  .action-row { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 10px; border-top: 1px dashed var(--border); margin-top: 6px; }
+  .action-btn { padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.78rem; font-weight: 600; color: #444; background: #fafafa; transition: 0.15s; }
+  .action-btn.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+
+  .savings-corner h4 { font-size: 0.8rem; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+  .coupon-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .coupon-row.clickable { cursor: pointer; }
+  .coupon-row:last-child { margin-bottom: 0; }
+  .coupon-left { display: flex; align-items: center; gap: 10px; }
+  .coupon-icon { background: var(--primary-light); color: var(--primary); padding: 6px; border-radius: 6px; font-size: 1.2rem; }
+  .coupon-text strong { display: block; font-size: 0.95rem; }
+  .coupon-text span { font-size: 0.8rem; color: #888; }
+  .applied-text { color: var(--green); font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+
+  .delivery-tabs { display: flex; background: #f5f5f5; border-radius: 8px; padding: 4px; margin-bottom: 15px; }
+  .d-tab { flex: 1; text-align: center; padding: 10px; font-size: 0.85rem; font-weight: 600; color: #888; border-radius: 6px; cursor: pointer; }
+  .d-tab.active { background: var(--dark); color: white; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+  .tip-pill { padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; font-size: 0.82rem; font-weight: 600; color: var(--dark); background: white; }
+  .tip-pill.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+  .to-pay-card { display: flex; justify-content: space-between; align-items: center; }
+  .to-pay-left { display: flex; align-items: center; gap: 10px; }
+  .bill-icon { background: var(--green-light); color: var(--green); padding: 8px; border-radius: 8px; font-size: 1.2rem; }
+  .to-pay-text strong { display: block; font-size: 1rem; }
+  .to-pay-text span { font-size: 0.8rem; color: var(--green); font-weight: 600; }
+
+  .checkout-footer { width: 100%; max-width: 480px; margin: 0 auto; background: var(--white); padding: 14px 20px 18px; border-top: 1px solid var(--border); flex-shrink: 0; box-shadow: 0 -4px 10px rgba(0,0,0,0.05); display: flex; flex-direction: column; gap: 10px; }
+  .almost-there h3 { font-size: 1.1rem; font-weight: 800; margin-bottom: 2px; }
+  .almost-there p { font-size: 0.85rem; color: #666; }
+  .proceed-btn { width: 100%; background: var(--primary); color: white; font-weight: 700; font-size: 1.1rem; padding: 15px; border-radius: 12px; text-align: center; transition: 0.2s; }
+
+  .login-sheet { position: fixed; bottom: -100%; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: var(--white); border-top-left-radius: 24px; border-top-right-radius: 24px; z-index: 300; transition: bottom 0.35s cubic-bezier(0.4, 0, 0.2, 1); padding: 25px 20px 30px; }
+  .login-sheet.open { bottom: 0; }
+  .login-title { font-size: 1.5rem; font-weight: 700; color: #3a3a3a; margin-bottom: 5px; }
+  .login-subtitle { color: #888; font-size: 0.95rem; margin-bottom: 20px; }
+  .input-group { display: flex; border-bottom: 2px solid var(--primary); padding-bottom: 10px; margin-bottom: 20px; align-items: center; }
+  .country-code { font-weight: 600; font-size: 1.1rem; display: flex; align-items: center; gap: 5px; border-right: 1px solid #ddd; padding-right: 15px; margin-right: 15px; }
+  .input-group input { border: none; outline: none; font-size: 1.2rem; font-weight: 600; width: 100%; letter-spacing: 2px; background: transparent; }
+  .continue-btn { width: 100%; background: #ffb596; color: white; font-weight: 700; font-size: 1.1rem; padding: 16px; border-radius: 12px; margin-bottom: 16px; transition: 0.2s; }
+  .continue-btn.active { background: var(--primary); }
+  .terms-text { font-size: 0.75rem; color: #888; margin-bottom: 16px; line-height: 1.5; }
+  .terms-text strong { color: var(--dark); }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; background: #e9e9eb; padding: 10px; border-radius: 16px; }
+  .key { background: white; border-radius: 10px; padding: 12px 0; font-size: 1.4rem; font-weight: 500; text-align: center; box-shadow: 0 1px 1px rgba(0,0,0,0.1); cursor: pointer; user-select: none; }
+  .key:active { background: #e0e0e0; }
+  .key-letter { font-size: 0.65rem; color: #555; display: block; margin-top: 2px; letter-spacing: 1px; }
+  .key.action { background: #e9e9eb; box-shadow: none; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+  .key.empty { background: transparent; box-shadow: none; cursor: default; }
+
+  /* SELF-CONTAINED FLOATING AI CHATBOT WIDGET (no Tailwind CDN dependency) */
+  .chatbot-wrapper { position: fixed; bottom: 76px; right: 16px; z-index: 85; display: flex; flex-direction: column; align-items: flex-end; pointer-events: none; }
+  .chatbot-wrapper > * { pointer-events: auto; }
+  .chat-window { display: none; width: min(calc(100vw - 2rem), 360px); height: 470px; max-height: 75vh; background: #fff; border-radius: 16px; box-shadow: 0 18px 42px rgba(0,0,0,0.22); border: 1px solid #e2e8f0; overflow: hidden; margin-bottom: 12px; flex-direction: column; }
+  .chat-window.open { display: flex; }
+  .chat-header { background: linear-gradient(135deg, #4f46e5, #7c3aed); padding: 14px 16px; color: #fff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .chat-header-left { display: flex; align-items: center; gap: 10px; }
+  .chat-avatar-lg { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; position: relative; }
+  .chat-online-dot { position: absolute; bottom: 0; right: 0; width: 10px; height: 10px; background: #34d399; border: 2px solid #4f46e5; border-radius: 50%; }
+  .chat-header-title { font-size: 0.9rem; font-weight: 700; line-height: 1.2; }
+  .chat-header-sub { font-size: 0.72rem; color: #e0e7ff; }
+  .chat-header-actions { display: flex; gap: 4px; }
+  .chat-icon-btn { width: 30px; height: 30px; border-radius: 8px; color: #e0e7ff; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; }
+  .chat-icon-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+  .chat-messages { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: #f8fafc; scroll-behavior: smooth; }
+  .chat-row { display: flex; align-items: flex-start; gap: 8px; }
+  .chat-row.user { justify-content: flex-end; align-items: flex-end; }
+  .chat-avatar-sm { width: 26px; height: 26px; border-radius: 50%; background: #e0e7ff; color: #4f46e5; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; flex-shrink: 0; margin-top: 2px; }
+  .chat-bubble-bot { background: #fff; border: 1px solid #e2e8f0; color: #334155; font-size: 0.85rem; line-height: 1.45; border-radius: 16px; border-top-left-radius: 4px; padding: 9px 13px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); max-width: 82%; word-break: break-word; }
+  .chat-bubble-user { background: #4f46e5; color: #fff; font-size: 0.85rem; line-height: 1.45; border-radius: 16px; border-top-right-radius: 4px; padding: 9px 13px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); max-width: 82%; word-break: break-word; }
+  .chat-suggestions { padding: 8px 12px; background: #f8fafc; border-top: 1px solid #f1f5f9; display: flex; gap: 6px; overflow-x: auto; flex-shrink: 0; }
+  .chat-chip { font-size: 0.75rem; white-space: nowrap; background: #fff; color: #475569; border: 1px solid #e2e8f0; padding: 5px 11px; border-radius: 999px; }
+  .chat-chip:hover { background: #eef2ff; color: #4f46e5; border-color: #c7d2fe; }
+  .chat-form { padding: 10px 12px; background: #fff; border-top: 1px solid #e2e8f0; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .chat-input { flex: 1; font-size: 0.85rem; background: #f1f5f9; color: #1e293b; border: 1px solid transparent; border-radius: 10px; padding: 9px 12px; outline: none; }
+  .chat-input:focus { background: #fff; border-color: #a5b4fc; }
+  .chat-send-btn { width: 38px; height: 38px; border-radius: 10px; background: #4f46e5; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0; }
+  .chat-send-btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+  .chat-launcher { width: 54px; height: 54px; border-radius: 50%; background: #4f46e5; color: #fff; box-shadow: 0 10px 24px rgba(79,70,229,0.35); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; transition: transform 0.15s; }
+  .chat-launcher:hover { transform: scale(1.06); background: #4338ca; }
+  .typing-dots { display: inline-flex; gap: 4px; padding: 4px 2px; }
+  .typing-dots span { width: 6px; height: 6px; background: #94a3b8; border-radius: 50%; animation: chatBounce 1s infinite; }
+  .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes chatBounce { 0%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-4px); } }
+</style>
+</head>
+<body>
+
+<div class="toast-msg" id="toastMsg">Added to cart</div>
+
+<div class="app-container" id="mainApp">
+  <div class="sticky-header">
+    <header class="header-top">
+      <div class="location">
+      <h2>Delivery location <span>▼</span></h2>
+      <p id="headerLocation">Kumbakonam, Tamil Nadu</p>
+      </div>
+      <button class="profile-icon" type="button" title="Order history" aria-label="Order history" onclick="openOrderHistory()">SR</button>
+    </header>
+
+    <div class="top-tabs" id="topTabs">
+      <button class="tab-btn active" data-cat="all" onclick="filterCategory('all', this)">All</button>
+      <button class="tab-btn" data-cat="spice" onclick="filterCategory('spice', this)">Spices</button>
+      <button class="tab-btn" data-cat="pulse" onclick="filterCategory('pulse', this)">Dals</button>
+      <button class="tab-btn" data-cat="grain" onclick="filterCategory('grain', this)">Rice</button>
+      <button class="tab-btn" data-cat="oil" onclick="filterCategory('oil', this)">Oils</button>
+    </div>
+
+    <div class="search-wrap">
+      <div class="search-bar">
+        <span>🔍</span>
+        <input type="text" placeholder="Search for 'Turmeric', 'Toor Dal'..." oninput="handleSearch()" id="searchInput">
+      </div>
+    </div>
+  </div>
+
+  <div class="banner-wrap">
+    <div class="banner banner-1">
+      <h3>FOMO DEALS</h3>
+      <p>Unlock up to 25% OFF + ₹20 Free Cash on your order</p>
+      <div class="btn-promo" onclick="scrollToProducts()">ORDER NOW</div>
+    </div>
+    <div class="banner banner-2">
+      <h3>Bolt ⚡</h3>
+      <p>Fresh Spices in 15 Mins across Kumbakonam!</p>
+    </div>
+  </div>
+
+  <h2 class="section-title">What's on your mind?</h2>
+  <div class="categories-row">
+    <div class="cat-item" data-cat="spice" onclick="filterCategory('spice')">
+      <img src="https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=150&h=150&fit=crop" class="cat-img" alt="Spices" onerror="imgFallback(this,'Spices')">
+      <span>Spices</span>
+    </div>
+    <div class="cat-item" data-cat="pulse" onclick="filterCategory('pulse')">
+      <img src="https://images.unsplash.com/photo-1515543904379-3d757afe72e4?w=150&h=150&fit=crop" class="cat-img" alt="Dals" onerror="imgFallback(this,'Dals')">
+      <span>Dals</span>
+    </div>
+    <div class="cat-item" data-cat="grain" onclick="filterCategory('grain')">
+      <img src="https://images.unsplash.com/photo-1586201375761-83865001e31c?w=150&h=150&fit=crop" class="cat-img" alt="Rice" onerror="imgFallback(this,'Rice')">
+      <span>Rice</span>
+    </div>
+    <div class="cat-item" data-cat="oil" onclick="filterCategory('oil')">
+      <img src="https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=150&h=150&fit=crop" class="cat-img" alt="Oils" onerror="imgFallback(this,'Oils')">
+      <span>Oils</span>
+    </div>
+  </div>
+
+  <div class="filters-row">
+    <button class="filter-btn" id="discountFilterBtn" onclick="toggleDiscountFilter()">🏷️ 20%+ Off</button>
+    <button class="filter-btn" id="sortBtn" onclick="cycleSort()">Sort: Featured ▼</button>
+    <button class="filter-btn active" id="allFilterBtn" onclick="resetFilters()">🔥 All Items</button>
+    <button class="filter-btn" id="expressFilterBtn" onclick="toggleExpressBadge()">⚡ 15 Mins</button>
+  </div>
+
+  <div id="productSections">
+    <div class="product-section">
+      <h2 class="section-title" id="sectionTitle1">Top Picks to explore</h2>
+      <p style="padding: 0 15px; font-size: 0.85rem; color: #666; margin-top:-6px;" id="sectionSubtitle">Premium quality spices & groceries</p>
+
+      <div class="product-carousel" id="productList"></div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active" data-cat="all" onclick="filterCategory('all')">
+      <div class="nav-icon">🏠</div>
+      <span>Home</span>
+    </div>
+    <div class="nav-item" data-cat="spice" onclick="filterCategory('spice')">
+      <div class="nav-icon">🌶️</div>
+      <span>Spices</span>
+    </div>
+    <div class="nav-item" data-cat="grain" onclick="filterCategory('grain')">
+      <div class="nav-icon">🛒</div>
+      <span>Grocery</span>
+    </div>
+    <div class="nav-item" onclick="openCart()" style="position:relative;">
+      <div class="nav-icon">🧺</div>
+      <span>Cart</span>
+      <div class="cart-badge" id="cartCount">0</div>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCT POP-UP (MODAL) -->
+<div class="prod-modal-overlay" id="prodModalOverlay" onclick="closeProductModal(event)">
+  <div class="prod-modal" onclick="event.stopPropagation()">
+    <button class="modal-close-btn" onclick="closeProductModal()">×</button>
+    <img id="pm-img" src="" class="prod-modal-img" alt="Product" onerror="imgFallback(this,'Product')">
+    <div class="prod-modal-body">
+      <div class="pm-brand" id="pm-brand"><span style="color:#b33a1e;">■</span> SRM TRADERS</div>
+      <h2 class="pm-title" id="pm-title">Product Name</h2>
+      <div class="pm-pricing">
+        <span class="pm-price" id="pm-price">₹0</span>
+        <span class="pm-mrp" id="pm-mrp">₹0</span>
+        <span class="pm-discount" id="pm-discount">0% OFF</span>
+      </div>
+      <div class="pm-rating">
+        <span class="star-box" id="pm-rating">★ 4.5</span>
+        <span style="color:#888;" id="pm-ratings-count">(100 reviews)</span>
+        <span style="margin-left:auto; color:#888; font-size:0.8rem;" id="pm-weight">250g</span>
+      </div>
+      <button class="pm-add-btn" id="pm-add-btn" onclick="addFromModal()">Add to Cart</button>
+    </div>
+  </div>
+</div>
+
+<!-- CART DRAWER -->
+<div class="overlay" id="overlay" onclick="closeCart()"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <div class="cart-header">
+    <h3>Your Cart</h3>
+    <button class="close-btn" onclick="closeCart()">×</button>
+  </div>
+  <div class="cart-body" id="cartBody">
+    <div class="cart-empty">Your cart is empty.</div>
+  </div>
+  <div class="cart-footer">
+    <div class="total-row"><span>Total:</span><span id="cartTotal">₹0</span></div>
+    <button class="checkout-btn" onclick="openCheckoutScreen()">Proceed to Checkout</button>
+  </div>
+</div>
+
+<!-- CHECKOUT SCREEN -->
+<div class="checkout-screen" id="checkoutScreen">
+  <div class="checkout-header">
+    <button class="back-btn" onclick="closeCheckoutScreen()">←</button>
+    <div class="checkout-title">SRM TRADERS</div>
+  </div>
+
+  <div class="checkout-content">
+    <div class="savings-banner" id="checkoutSavingsBanner">
+      <span>✨</span> ₹20 saved on this order!
+    </div>
+    <div class="c-card">
+      <h4>DELIVERY LOCATION</h4>
+      <select class="address-field" id="savedAddressSelect" onchange="selectSavedAddress(this.value)">
+        <option value="">Enter a new address</option>
+      </select>
+      <input class="address-field" id="deliveryAddressLabel" type="text" maxlength="40" value="Home" placeholder="Address label (Home, Work...)">
+      <textarea class="address-field" id="deliveryAddressInput" rows="3" maxlength="300" placeholder="Enter your full delivery address" oninput="onDeliveryAddressInput()"></textarea>
+      <div class="address-actions">
+        <button class="address-action" type="button" onclick="useCurrentLocation()">Use current location</button>
+        <button class="address-action" type="button" onclick="saveDeliveryAddress()">Save address</button>
+      </div>
+      <label style="display:flex; gap:8px; align-items:center; margin-top:10px; font-size:0.82rem;">
+        <input id="rememberAddress" type="checkbox" checked style="accent-color:var(--primary);">
+        Remember this address on this computer
+      </label>
+      <div id="locationStatus" style="font-size:0.78rem; color:#666; margin-top:7px;" aria-live="polite"></div>
+    </div>
+    <div class="c-card" id="checkoutItemsList"></div>
+
+    <div class="c-card savings-corner">
+      <h4>SAVINGS CORNER</h4>
+      <div class="coupon-row clickable" onclick="toggleCoupon()">
+        <div class="coupon-left">
+          <div class="coupon-icon">🏷️</div>
+          <div class="coupon-text">
+            <strong>Apply Coupon FLAT20</strong>
+            <span id="couponSubtext">Save extra ₹20 on orders worth ₹150+</span>
+          </div>
+        </div>
+        <div id="couponStatus" style="font-weight:700; color:var(--primary);">Apply ›</div>
+      </div>
+      <div class="coupon-row" style="margin-top:15px; padding-top:15px; border-top:1px solid #eee;">
+        <div class="coupon-left">
+          <div class="coupon-icon">🏷️</div>
+          <div class="coupon-text"><strong>₹20 saving with Free Cash</strong></div>
+        </div>
+        <div class="applied-text">✓ Applied</div>
+      </div>
+    </div>
+
+    <div class="c-card">
+      <div class="delivery-tabs">
+        <div class="d-tab active" onclick="switchDeliveryTab('type', this)">Delivery Type</div>
+        <div class="d-tab" onclick="switchDeliveryTab('tip', this)">Tip</div>
+        <div class="d-tab" onclick="switchDeliveryTab('note', this)">Instructions</div>
+      </div>
+
+      <div id="tabPanelType">
+        <label style="display:flex; gap:10px; align-items:center; margin-bottom:10px; cursor:pointer;">
+          <input type="radio" name="delType" value="Standard (30 mins)" checked onchange="deliveryType = this.value" style="accent-color:var(--primary); width:18px; height:18px;">
+          <div>
+            <div style="font-weight:600; font-size:0.95rem;">Standard (30 mins)</div>
+            <div style="font-size:0.8rem; color:#888;">Free delivery across Kumbakonam</div>
+          </div>
+        </label>
+        <label style="display:flex; gap:10px; align-items:center; cursor:pointer;">
+          <input type="radio" name="delType" value="Bolt Express (15 mins)" onchange="deliveryType = this.value" style="accent-color:var(--primary); width:18px; height:18px;">
+          <div>
+            <div style="font-weight:600; font-size:0.95rem;">⚡ Bolt Express (15 mins)</div>
+            <div style="font-size:0.8rem; color:#888;">Priority dispatch from Thanjavur Main Rd</div>
+          </div>
+        </label>
+      </div>
+
+      <div id="tabPanelTip" class="hidden" style="display:none; gap:8px; flex-wrap:wrap;">
+        <button class="tip-pill active" onclick="setTip(0, this)">No Tip</button>
+        <button class="tip-pill" onclick="setTip(10, this)">₹10</button>
+        <button class="tip-pill" onclick="setTip(20, this)">₹20</button>
+        <button class="tip-pill" onclick="setTip(30, this)">₹30</button>
+      </div>
+
+      <div id="tabPanelNote" style="display:none;">
+        <input type="text" id="deliveryInstructionInput" placeholder="e.g. Call on arrival, leave at gate..." style="width:100%; border:1px solid var(--border); border-radius:8px; padding:10px; font-size:0.9rem;">
+      </div>
+    </div>
+
+    <div class="c-card to-pay-card">
+      <div class="to-pay-left">
+        <div class="bill-icon">🧾</div>
+        <div class="to-pay-text">
+          <strong>To Pay <span style="text-decoration:line-through; color:#999; font-weight:400; font-size:0.85rem;" id="checkoutOldTotal">₹0</span> <span id="checkoutNewTotal">₹0</span></strong>
+          <span id="checkoutSavedLine">₹20 saved on the total!</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="checkout-footer">
+    <div class="almost-there">
+      <h3>Almost There</h3>
+      <p>Enter your phone number to confirm via WhatsApp</p>
+    </div>
+    <button class="proceed-btn" onclick="openLoginSheet()">Proceed with Phone Number</button>
+  </div>
+</div>
+
+<!-- LOGIN BOTTOM SHEET -->
+<div class="overlay" id="loginOverlay" onclick="closeLoginSheet()"></div>
+<div class="login-sheet" id="loginSheet">
+  <div class="login-title">LOGIN</div>
+  <div class="login-subtitle">Enter your 10-digit phone number to proceed</div>
+  <div style="font-size:0.8rem; font-weight:600; color:#666; margin-bottom:5px;">Phone Number</div>
+  <div class="input-group">
+    <div class="country-code">🇮🇳 +91 ∨</div>
+    <input type="tel" id="phoneInput" placeholder="Enter mobile number" maxlength="10" oninput="onPhoneInput()">
+  </div>
+  <button class="continue-btn" id="continueBtn" onclick="submitOrder()">Continue</button>
+  <div class="terms-text">By clicking, I accept the <strong>Privacy Policy</strong> and <strong>SRM Traders Terms of Use</strong></div>
+  <div class="keypad">
+    <div class="key" onclick="typeNum('1')">1</div>
+    <div class="key" onclick="typeNum('2')">2<span class="key-letter">ABC</span></div>
+    <div class="key" onclick="typeNum('3')">3<span class="key-letter">DEF</span></div>
+    <div class="key" onclick="typeNum('4')">4<span class="key-letter">GHI</span></div>
+    <div class="key" onclick="typeNum('5')">5<span class="key-letter">JKL</span></div>
+    <div class="key" onclick="typeNum('6')">6<span class="key-letter">MNO</span></div>
+    <div class="key" onclick="typeNum('7')">7<span class="key-letter">PQRS</span></div>
+    <div class="key" onclick="typeNum('8')">8<span class="key-letter">TUV</span></div>
+    <div class="key" onclick="typeNum('9')">9<span class="key-letter">WXYZ</span></div>
+    <div class="key empty"></div>
+    <div class="key" onclick="typeNum('0')">0</div>
+    <div class="key action" onclick="deleteNum()">⌫</div>
+  </div>
+</div>
+
+<div class="overlay" id="historyOverlay" onclick="closeOrderHistory()"></div>
+<section class="history-sheet" id="historySheet" role="dialog" aria-modal="true" aria-label="Order history">
+  <div class="history-header">
+    <strong>Order history</strong>
+    <button type="button" aria-label="Close order history" onclick="closeOrderHistory()">✕</button>
+  </div>
+  <div class="history-list" id="orderHistoryList">Loading orders...</div>
+</section>
+
+<!-- FLOATING AI CHATBOT WIDGET -->
+<div id="chatbot-wrapper" class="chatbot-wrapper">
+    <div id="chat-window" class="chat-window">
+        <div class="chat-header">
+            <div class="chat-header-left">
+                <div class="chat-avatar-lg">
+                    <span>🤖</span>
+                    <span class="chat-online-dot"></span>
+                </div>
+                <div>
+                    <div class="chat-header-title">SRM Assistant</div>
+                    <div class="chat-header-sub">Online • Replies instantly</div>
+                </div>
+            </div>
+            <div class="chat-header-actions">
+                <button onclick="clearChat()" title="Reset conversation" class="chat-icon-btn">↻</button>
+                <button onclick="toggleChat(false)" title="Close chat" class="chat-icon-btn">✕</button>
+            </div>
+        </div>
+
+        <div id="chat-messages" class="chat-messages">
+            <div class="chat-row">
+                <div class="chat-avatar-sm">🤖</div>
+                <div class="chat-bubble-bot">Hi there! 👋 I'm the SRM TRADERS AI assistant. How can I help you today?</div>
+            </div>
+        </div>
+
+        <div id="quick-suggestions" class="chat-suggestions no-scrollbar">
+            <button onclick="sendSuggestedPrompt('What spices do you sell?')" class="chat-chip">Spices</button>
+            <button onclick="sendSuggestedPrompt('How can I track my order?')" class="chat-chip">Track Order</button>
+            <button onclick="sendSuggestedPrompt('What is in my cart?')" class="chat-chip">My Cart</button>
+        </div>
+
+        <form id="chat-form" onsubmit="handleChatSubmit(event)" class="chat-form">
+            <input type="text" id="chat-input" placeholder="Type your message..." autocomplete="off" class="chat-input">
+            <button type="submit" id="send-btn" class="chat-send-btn" aria-label="Send">➤</button>
+        </form>
+    </div>
+
+    <button id="chat-launcher" onclick="toggleChat()" aria-label="Toggle Chatbot" class="chat-launcher">
+        <span id="launcher-icon-open">💬</span>
+        <span id="launcher-icon-close" style="display:none;">⌄</span>
+    </button>
+</div>
+
+<script>
+  const IMG = {
+    chilli: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=300&h=300&fit=crop',
+    turmeric: 'https://images.unsplash.com/photo-1615485500704-8e990f9900f7?w=300&h=300&fit=crop',
+    pepper: 'https://images.unsplash.com/photo-1509358271058-acd22cc93898?w=300&h=300&fit=crop',
+    wholeSpice: 'https://images.unsplash.com/photo-1532336414038-cf19250c5757?w=300&h=300&fit=crop',
+    masala: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=300&h=300&fit=crop',
+    seeds: 'https://images.unsplash.com/photo-1508061253366-f7da158b6d46?w=300&h=300&fit=crop',
+    dal: 'https://images.unsplash.com/photo-1515543904379-3d757afe72e4?w=300&h=300&fit=crop',
+    beans: 'https://images.unsplash.com/photo-1515543904379-3d757afe72e4?w=300&h=300&fit=crop',
+    rice: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=300&h=300&fit=crop',
+    flour: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=300&h=300&fit=crop',
+    millet: 'https://images.unsplash.com/photo-1607672632458-9eb56696346b?w=300&h=300&fit=crop',
+    dryFruits: 'https://images.unsplash.com/photo-1596591606975-97ee5cef3a1e?w=300&h=300&fit=crop',
+    sugar: 'https://images.unsplash.com/photo-1581441363689-1f3c3c414635?w=300&h=300&fit=crop',
+    coffeeTea: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=300&h=300&fit=crop',
+    oil: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=300&h=300&fit=crop',
+    ghee: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=300&h=300&fit=crop',
+    honey: 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=300&h=300&fit=crop'
+  };
+
+  const baseCatalog = [
+    { id: 's1', name: 'Mustard Seeds', cat: 'spice', brand: 'SRM TRADERS', weight: '250g', mrp: 85, price: 65, rating: '4.3', ratingCount: '78', img: IMG.seeds },
+    { id: 's2', name: 'Fenugreek Seeds', cat: 'spice', brand: 'SRM TRADERS', weight: '250g', mrp: 130, price: 100, rating: '4.1', ratingCount: '49', img: IMG.seeds },
+    { id: 's3', name: 'Black Pepper Whole', cat: 'spice', brand: 'SRM TRADERS', weight: '250g', mrp: 280, price: 220, rating: '4.7', ratingCount: '799', img: IMG.pepper },
+    { id: 's4', name: 'Turmeric Powder', cat: 'spice', brand: 'Gold Coin', weight: '200g', mrp: 90, price: 72, rating: '4.6', ratingCount: '215', img: IMG.turmeric },
+    { id: 's5', name: 'Cumin Seeds (Jeera)', cat: 'spice', brand: 'Gold Coin', weight: '250g', mrp: 160, price: 135, rating: '4.5', ratingCount: '184', img: IMG.seeds },
+    { id: 'p1', name: 'Toor Dal Premium', cat: 'pulse', brand: 'Apple', weight: '1kg', mrp: 200, price: 160, rating: '4.5', ratingCount: '120', img: IMG.dal },
+    { id: 'g1', name: 'Ponni Boiled Rice', cat: 'grain', brand: 'Gold Coin', weight: '5kg', mrp: 400, price: 350, rating: '4.4', ratingCount: '340', img: IMG.rice },
+    { id: 'o1', name: 'Refined Sunflower Oil', cat: 'oil', brand: 'SRM TRADERS', weight: '1L', mrp: 180, price: 150, rating: '4.2', ratingCount: '96', img: IMG.oil }
+  ];
+
+  const productTemplates = [
+    { name: 'Byadagi Whole Red Chillies', cat: 'spice', baseMrp: 145, weights: ['100g', '250g', '500g', '1kg'], img: IMG.chilli },
+    { name: 'Ramnad Mundu Chilli Whole', cat: 'spice', baseMrp: 135, weights: ['100g', '250g', '500g', '1kg'], img: IMG.chilli },
+    { name: 'Salem Finger Turmeric Whole', cat: 'spice', baseMrp: 110, weights: ['200g', '500g', '1kg'], img: IMG.turmeric },
+    { name: 'Erode Organic Turmeric Powder', cat: 'spice', baseMrp: 105, weights: ['100g', '250g', '500g', '1kg'], img: IMG.turmeric },
+    { name: 'Tellicherry Bold Black Pepper', cat: 'spice', baseMrp: 310, weights: ['100g', '250g', '500g'], img: IMG.pepper },
+    { name: 'White Pepper Whole (Vellai Milagu)', cat: 'spice', baseMrp: 340, weights: ['50g', '100g', '250g'], img: IMG.pepper },
+    { name: 'Long Pepper (Thippili)', cat: 'spice', baseMrp: 180, weights: ['50g', '100g', '250g'], img: IMG.wholeSpice },
+    { name: 'Black Cardamom (Karuppu Elakkai)', cat: 'spice', baseMrp: 210, weights: ['50g', '100g', '250g'], img: IMG.wholeSpice },
+    { name: 'Ceylon Rolled Cinnamon Quills', cat: 'spice', baseMrp: 195, weights: ['50g', '100g', '250g'], img: IMG.wholeSpice },
+    { name: 'Kalpasi (Black Stone Flower)', cat: 'spice', baseMrp: 120, weights: ['50g', '100g', '250g'], img: IMG.wholeSpice },
+    { name: 'Marathi Moggu (Kapok Buds)', cat: 'spice', baseMrp: 130, weights: ['50g', '100g', '250g'], img: IMG.wholeSpice },
+    { name: 'Shahi Jeera (Caraway Seeds)', cat: 'spice', baseMrp: 175, weights: ['50g', '100g', '250g'], img: IMG.seeds },
+    { name: 'Yellow Mustard Seeds', cat: 'spice', baseMrp: 95, weights: ['100g', '250g', '500g'], img: IMG.seeds },
+    { name: 'Nigella Seeds (Kalonji)', cat: 'spice', baseMrp: 115, weights: ['100g', '250g', '500g'], img: IMG.seeds },
+    { name: 'Flax Seeds Roasted (Ali Vidhai)', cat: 'spice', baseMrp: 90, weights: ['250g', '500g', '1kg'], img: IMG.seeds },
+    { name: 'Chia Seeds Premium', cat: 'spice', baseMrp: 160, weights: ['100g', '250g', '500g'], img: IMG.seeds },
+    { name: 'Sabja Basil Seeds', cat: 'spice', baseMrp: 110, weights: ['100g', '250g', '500g'], img: IMG.seeds },
+    { name: 'Chettinad Kulambu Chilli Masala', cat: 'spice', baseMrp: 115, weights: ['100g', '250g', '500g', '1kg'], img: IMG.masala },
+    { name: 'Vathal Kulambu Podi', cat: 'spice', baseMrp: 95, weights: ['100g', '250g', '500g'], img: IMG.masala },
+    { name: 'Puliyogare Tamarind Rice Mix', cat: 'spice', baseMrp: 85, weights: ['100g', '250g', '500g'], img: IMG.masala },
+    { name: 'Bisibelebath Masala Powder', cat: 'spice', baseMrp: 90, weights: ['100g', '250g', '500g'], img: IMG.masala },
+    { name: 'Paruppu Podi (Andhra Dal Powder)', cat: 'spice', baseMrp: 85, weights: ['100g', '250g', '500g'], img: IMG.masala },
+    { name: 'Curry Leaves Powder (Karuveppilai Podi)', cat: 'spice', baseMrp: 80, weights: ['100g', '250g', '500g'], img: IMG.wholeSpice },
+    { name: 'Garlic Chilli Podi (Poondu Podi)', cat: 'spice', baseMrp: 90, weights: ['100g', '250g', '500g'], img: IMG.chilli },
+    { name: 'Pav Bhaji Masala', cat: 'spice', baseMrp: 88, weights: ['100g', '250g', '500g'], img: IMG.masala },
+    { name: 'Chana Masala Powder', cat: 'spice', baseMrp: 85, weights: ['100g', '250g', '500g'], img: IMG.masala },
+    { name: 'Kitchen King Masala', cat: 'spice', baseMrp: 92, weights: ['100g', '250g', '500g'], img: IMG.masala },
+    { name: 'Amchur Dry Mango Powder', cat: 'spice', baseMrp: 78, weights: ['100g', '250g', '500g'], img: IMG.turmeric },
+    { name: 'Chaat Masala Tangy', cat: 'spice', baseMrp: 75, weights: ['100g', '250g', '500g'], img: IMG.masala },
+    { name: 'Tandoori Chicken Tikka Masala', cat: 'spice', baseMrp: 95, weights: ['100g', '250g', '500g'], img: IMG.chilli },
+    { name: 'Kashmiri Red Chilli Powder', cat: 'spice', baseMrp: 120, weights: ['100g', '250g', '500g', '1kg'], img: IMG.chilli },
+    { name: 'Guntur Spicy Chilli Powder', cat: 'spice', baseMrp: 95, weights: ['100g', '250g', '500g', '1kg'], img: IMG.chilli },
+    { name: 'Coriander Powder (Dhania)', cat: 'spice', baseMrp: 75, weights: ['100g', '200g', '500g', '1kg'], img: IMG.masala },
+    { name: 'Whole Coriander Seeds', cat: 'spice', baseMrp: 70, weights: ['250g', '500g', '1kg'], img: IMG.seeds },
+    { name: 'Garam Masala Blend', cat: 'spice', baseMrp: 110, weights: ['50g', '100g', '250g', '500g'], img: IMG.masala },
+    { name: 'Sambar Powder (Madras Style)', cat: 'spice', baseMrp: 90, weights: ['100g', '250g', '500g', '1kg'], img: IMG.turmeric },
+    { name: 'Rasam Powder', cat: 'spice', baseMrp: 85, weights: ['100g', '250g', '500g'], img: IMG.chilli },
+    { name: 'Chicken Masala', cat: 'spice', baseMrp: 80, weights: ['50g', '100g', '250g', '500g'], img: IMG.masala },
+    { name: 'Mutton Masala', cat: 'spice', baseMrp: 90, weights: ['50g', '100g', '250g', '500g'], img: IMG.masala },
+    { name: 'Biryani Masala', cat: 'spice', baseMrp: 95, weights: ['50g', '100g', '250g'], img: IMG.masala },
+    { name: 'Green Cardamom (Elachi)', cat: 'spice', baseMrp: 240, weights: ['25g', '50g', '100g', '250g'], img: IMG.wholeSpice },
+    { name: 'Cloves (Lavangam)', cat: 'spice', baseMrp: 150, weights: ['25g', '50g', '100g', '250g'], img: IMG.wholeSpice },
+    { name: 'Cinnamon Sticks (Pattai)', cat: 'spice', baseMrp: 110, weights: ['50g', '100g', '250g'], img: IMG.wholeSpice },
+    { name: 'Star Anise (Anasipoo)', cat: 'spice', baseMrp: 130, weights: ['50g', '100g', '250g'], img: IMG.wholeSpice },
+    { name: 'Fennel Seeds (Sombu)', cat: 'spice', baseMrp: 95, weights: ['100g', '250g', '500g', '1kg'], img: IMG.seeds },
+    { name: 'Carom Seeds (Omam / Ajwain)', cat: 'spice', baseMrp: 85, weights: ['100g', '250g', '500g'], img: IMG.seeds },
+    { name: 'Poppy Seeds (Kasa Kasa)', cat: 'spice', baseMrp: 190, weights: ['50g', '100g', '250g'], img: IMG.seeds },
+    { name: 'White Sesame Seeds (Ellu)', cat: 'spice', baseMrp: 90, weights: ['100g', '250g', '500g'], img: IMG.seeds },
+    { name: 'Black Sesame Seeds', cat: 'spice', baseMrp: 95, weights: ['100g', '250g', '500g'], img: IMG.seeds },
+    { name: 'Dry Red Chillies (Gundu)', cat: 'spice', baseMrp: 120, weights: ['250g', '500g', '1kg'], img: IMG.chilli },
+    { name: 'Dry Red Chillies (Long)', cat: 'spice', baseMrp: 115, weights: ['250g', '500g', '1kg'], img: IMG.chilli },
+    { name: 'Asafoetida Powder (Perungayam)', cat: 'spice', baseMrp: 75, weights: ['50g', '100g', '250g'], img: IMG.turmeric },
+    { name: 'Dry Ginger Powder (Sukku)', cat: 'spice', baseMrp: 110, weights: ['100g', '250g', '500g'], img: IMG.turmeric },
+    { name: 'Bay Leaves (Birinji Leaf)', cat: 'spice', baseMrp: 50, weights: ['50g', '100g', '250g'], img: IMG.wholeSpice },
+    { name: 'Nutmeg Whole (Jathikkai)', cat: 'spice', baseMrp: 140, weights: ['50g', '100g', '250g'], img: IMG.wholeSpice },
+    { name: 'Mace (Jathipathri)', cat: 'spice', baseMrp: 220, weights: ['25g', '50g', '100g'], img: IMG.wholeSpice },
+    { name: 'Kasuri Methi', cat: 'spice', baseMrp: 65, weights: ['50g', '100g', '250g'], img: IMG.masala },
+    { name: 'Curry Masala Powder', cat: 'spice', baseMrp: 85, weights: ['100g', '250g', '500g'], img: IMG.masala },
+    { name: 'Fish Fry Masala', cat: 'spice', baseMrp: 75, weights: ['50g', '100g', '250g'], img: IMG.chilli },
+    { name: 'Idli Chilli Powder', cat: 'spice', baseMrp: 80, weights: ['100g', '250g', '500g'], img: IMG.chilli },
+    { name: 'Tamarind Seedless (Puli)', cat: 'spice', baseMrp: 95, weights: ['250g', '500g', '1kg'], img: IMG.wholeSpice },
+    { name: 'Unpolished Organic Toor Dal', cat: 'pulse', baseMrp: 225, weights: ['500g', '1kg', '2kg', '5kg'], img: IMG.dal },
+    { name: 'Gota Urad Dal Whole (Idli Special)', cat: 'pulse', baseMrp: 205, weights: ['500g', '1kg', '2kg', '5kg'], img: IMG.dal },
+    { name: 'Split Green Moong Dal (Chilka)', cat: 'pulse', baseMrp: 160, weights: ['500g', '1kg', '2kg'], img: IMG.dal },
+    { name: 'Whole Masoor Brown Lentils', cat: 'pulse', baseMrp: 135, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Moth Beans (Matki)', cat: 'pulse', baseMrp: 145, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Red Cowpeas (Thatta Payaru)', cat: 'pulse', baseMrp: 140, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Field Beans Dry (Mochai Kottai)', cat: 'pulse', baseMrp: 155, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Double Beans Whole', cat: 'pulse', baseMrp: 190, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Lobia White (Chawli)', cat: 'pulse', baseMrp: 138, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Jammu Rajma Small Red', cat: 'pulse', baseMrp: 195, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Mix Panchratna Dal Blend', cat: 'pulse', baseMrp: 170, weights: ['500g', '1kg', '2kg'], img: IMG.dal },
+    { name: 'Split Roasted Gram (Udaicha Kadalai)', cat: 'pulse', baseMrp: 142, weights: ['250g', '500g', '1kg'], img: IMG.dal },
+    { name: 'Red Skin Peanuts (Guntur)', cat: 'pulse', baseMrp: 172, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Soya Granules Mini', cat: 'pulse', baseMrp: 72, weights: ['200g', '500g', '1kg'], img: IMG.dal },
+    { name: 'Yellow Matar Dal', cat: 'pulse', baseMrp: 110, weights: ['500g', '1kg', '2kg'], img: IMG.dal },
+    { name: 'Urad Dal White Whole', cat: 'pulse', baseMrp: 195, weights: ['500g', '1kg', '2kg', '5kg'], img: IMG.dal },
+    { name: 'Urad Dal Split', cat: 'pulse', baseMrp: 185, weights: ['500g', '1kg', '2kg', '5kg'], img: IMG.dal },
+    { name: 'Black Urad Dal Whole', cat: 'pulse', baseMrp: 175, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Moong Dal Yellow', cat: 'pulse', baseMrp: 165, weights: ['500g', '1kg', '2kg', '5kg'], img: IMG.dal },
+    { name: 'Green Moong Whole', cat: 'pulse', baseMrp: 155, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Chana Dal', cat: 'pulse', baseMrp: 125, weights: ['500g', '1kg', '2kg', '5kg'], img: IMG.dal },
+    { name: 'Roasted Gram (Pottukadalai)', cat: 'pulse', baseMrp: 135, weights: ['250g', '500g', '1kg', '2kg'], img: IMG.dal },
+    { name: 'Kabuli Chana White', cat: 'pulse', baseMrp: 170, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Kala Chana Brown', cat: 'pulse', baseMrp: 120, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Masoor Dal Red', cat: 'pulse', baseMrp: 140, weights: ['500g', '1kg', '2kg'], img: IMG.dal },
+    { name: 'Rajma Red Kidney Beans', cat: 'pulse', baseMrp: 180, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Rajma Chitra', cat: 'pulse', baseMrp: 175, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Black Eyed Peas (Karamani)', cat: 'pulse', baseMrp: 130, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Horse Gram (Kollu)', cat: 'pulse', baseMrp: 110, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Green Peas Dry (Pattani)', cat: 'pulse', baseMrp: 125, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'White Peas Dry', cat: 'pulse', baseMrp: 115, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Raw Peanuts', cat: 'pulse', baseMrp: 165, weights: ['500g', '1kg', '2kg'], img: IMG.beans },
+    { name: 'Soya Chunks', cat: 'pulse', baseMrp: 65, weights: ['200g', '500g', '1kg'], img: IMG.dal },
+    { name: 'Mapillai Samba Heritage Red Rice', cat: 'grain', baseMrp: 135, weights: ['1kg', '2kg', '5kg'], img: IMG.rice },
+    { name: 'Karuppu Kavuni Black Rice', cat: 'grain', baseMrp: 185, weights: ['500g', '1kg', '2kg'], img: IMG.rice },
+    { name: 'Poongar Traditional Women Rice', cat: 'grain', baseMrp: 130, weights: ['1kg', '2kg', '5kg'], img: IMG.rice },
+    { name: 'Thooyamalli White Heritage Rice', cat: 'grain', baseMrp: 125, weights: ['1kg', '2kg', '5kg'], img: IMG.rice },
+    { name: 'Kullakar Red Rice', cat: 'grain', baseMrp: 120, weights: ['1kg', '2kg', '5kg'], img: IMG.rice },
+    { name: 'Kichili Samba Boiled Rice', cat: 'grain', baseMrp: 128, weights: ['1kg', '5kg', '10kg'], img: IMG.rice },
+    { name: 'Ambemohar Fragrant Rice', cat: 'grain', baseMrp: 145, weights: ['1kg', '5kg'], img: IMG.rice },
+    { name: 'Gobindobhog Short Grain Rice', cat: 'grain', baseMrp: 155, weights: ['1kg', '5kg'], img: IMG.rice },
+    { name: 'Kolam Steam Rice Aged', cat: 'grain', baseMrp: 355, weights: ['1kg', '5kg', '10kg', '25kg'], img: IMG.rice },
+    { name: 'Tibar Basmati Rice', cat: 'grain', baseMrp: 140, weights: ['1kg', '5kg'], img: IMG.rice },
+    { name: 'Barnyard Millet (Kuthiraivali)', cat: 'grain', baseMrp: 105, weights: ['500g', '1kg', '2kg'], img: IMG.millet },
+    { name: 'Proso Millet (Panivaragu)', cat: 'grain', baseMrp: 100, weights: ['500g', '1kg'], img: IMG.millet },
+    { name: 'Browntop Millet (Kula Samai)', cat: 'grain', baseMrp: 115, weights: ['500g', '1kg'], img: IMG.millet },
+    { name: 'Multi-Millet Health Mix', cat: 'grain', baseMrp: 165, weights: ['250g', '500g', '1kg'], img: IMG.flour },
+    { name: 'Idiyappam Steamed Rice Flour', cat: 'grain', baseMrp: 68, weights: ['500g', '1kg'], img: IMG.flour },
+    { name: 'Puttu Podi (Red Rice)', cat: 'grain', baseMrp: 72, weights: ['500g', '1kg'], img: IMG.flour },
+    { name: 'Puttu Podi (White Rice)', cat: 'grain', baseMrp: 65, weights: ['500g', '1kg'], img: IMG.flour },
+    { name: 'Corn Flour', cat: 'grain', baseMrp: 52, weights: ['250g', '500g', '1kg'], img: IMG.flour },
+    { name: 'Bajra Flour', cat: 'grain', baseMrp: 62, weights: ['500g', '1kg'], img: IMG.flour },
+    { name: 'Jowar Flour', cat: 'grain', baseMrp: 64, weights: ['500g', '1kg'], img: IMG.flour },
+    { name: 'Rolled Oats Plain', cat: 'grain', baseMrp: 135, weights: ['500g', '1kg'], img: IMG.millet },
+    { name: 'Ragi Vermicelli', cat: 'grain', baseMrp: 60, weights: ['200g', '400g', '800g'], img: IMG.millet },
+    { name: 'Wheat Vermicelli', cat: 'grain', baseMrp: 58, weights: ['200g', '400g', '800g'], img: IMG.flour },
+    { name: 'Thin Poha', cat: 'grain', baseMrp: 58, weights: ['500g', '1kg'], img: IMG.rice },
+    { name: 'Puffed Rice (Pori)', cat: 'grain', baseMrp: 45, weights: ['250g', '500g', '1kg'], img: IMG.rice },
+    { name: 'Palm Candy (Panangkarkandu)', cat: 'grain', baseMrp: 160, weights: ['250g', '500g', '1kg'], img: IMG.sugar },
+    { name: 'Diamond Rock Sugar', cat: 'grain', baseMrp: 75, weights: ['250g', '500g', '1kg'], img: IMG.sugar },
+    { name: 'Sulphurless Brown Sugar', cat: 'grain', baseMrp: 72, weights: ['500g', '1kg', '2kg'], img: IMG.sugar },
+    { name: 'Chilean Walnut Kernels', cat: 'grain', baseMrp: 320, weights: ['100g', '250g', '500g'], img: IMG.dryFruits },
+    { name: 'Afghan Dried Figs (Anjeer)', cat: 'grain', baseMrp: 295, weights: ['100g', '250g', '500g'], img: IMG.dryFruits },
+    { name: 'Split Cashew Pieces', cat: 'grain', baseMrp: 205, weights: ['100g', '250g', '500g', '1kg'], img: IMG.dryFruits },
+    { name: 'Black Seedless Raisins', cat: 'grain', baseMrp: 125, weights: ['100g', '250g', '500g'], img: IMG.dryFruits },
+    { name: 'Pumpkin Seeds Raw', cat: 'grain', baseMrp: 175, weights: ['100g', '250g', '500g'], img: IMG.seeds },
+    { name: 'Sunflower Seeds Kernel', cat: 'grain', baseMrp: 145, weights: ['100g', '250g', '500g'], img: IMG.seeds },
+    { name: 'Watermelon Seeds (Magaz)', cat: 'grain', baseMrp: 165, weights: ['100g', '250g', '500g'], img: IMG.seeds },
+    { name: 'Appalam Madras Urad Papad', cat: 'grain', baseMrp: 65, weights: ['100g', '200g', '500g'], img: IMG.flour },
+    { name: 'Javvarisi Vadam', cat: 'grain', baseMrp: 60, weights: ['200g', '500g'], img: IMG.flour },
+    { name: 'Sundakkai Vathal', cat: 'grain', baseMrp: 85, weights: ['100g', '250g'], img: IMG.wholeSpice },
+    { name: 'Manathakkali Vathal', cat: 'grain', baseMrp: 90, weights: ['100g', '250g'], img: IMG.wholeSpice },
+    { name: 'Kumbakonam Degree Filter Coffee Powder', cat: 'grain', baseMrp: 165, weights: ['100g', '250g', '500g', '1kg'], img: IMG.coffeeTea },
+    { name: 'Nilgiri Dust Tea Strong', cat: 'grain', baseMrp: 135, weights: ['100g', '250g', '500g', '1kg'], img: IMG.coffeeTea },
+    { name: 'Assam CTC Leaf Tea', cat: 'grain', baseMrp: 150, weights: ['250g', '500g', '1kg'], img: IMG.coffeeTea },
+    { name: 'Ponni Raw Rice', cat: 'grain', baseMrp: 380, weights: ['1kg', '5kg', '10kg', '25kg'], img: IMG.rice },
+    { name: 'Idli Rice Special', cat: 'grain', baseMrp: 340, weights: ['1kg', '5kg', '10kg', '25kg'], img: IMG.rice },
+    { name: 'Basmati Rice Long Grain', cat: 'grain', baseMrp: 165, weights: ['1kg', '5kg', '10kg'], img: IMG.rice },
+    { name: 'Seeraga Samba Rice', cat: 'grain', baseMrp: 150, weights: ['1kg', '5kg', '10kg'], img: IMG.rice },
+    { name: 'Sona Masoori Steam Rice', cat: 'grain', baseMrp: 360, weights: ['1kg', '5kg', '10kg', '25kg'], img: IMG.rice },
+    { name: 'Matta Red Rice', cat: 'grain', baseMrp: 350, weights: ['1kg', '5kg', '10kg'], img: IMG.rice },
+    { name: 'Brown Rice Healthy', cat: 'grain', baseMrp: 110, weights: ['1kg', '5kg'], img: IMG.rice },
+    { name: 'Whole Wheat Atta', cat: 'grain', baseMrp: 68, weights: ['1kg', '5kg', '10kg'], img: IMG.flour },
+    { name: 'Maida Refined Flour', cat: 'grain', baseMrp: 55, weights: ['500g', '1kg', '5kg'], img: IMG.flour },
+    { name: 'Bombay Rava', cat: 'grain', baseMrp: 60, weights: ['500g', '1kg', '5kg'], img: IMG.flour },
+    { name: 'Roasted Rava', cat: 'grain', baseMrp: 65, weights: ['500g', '1kg'], img: IMG.flour },
+    { name: 'Samba Wheat Rava', cat: 'grain', baseMrp: 75, weights: ['500g', '1kg'], img: IMG.flour },
+    { name: 'Besan Gram Flour', cat: 'grain', baseMrp: 70, weights: ['500g', '1kg', '2kg'], img: IMG.flour },
+    { name: 'Rice Flour', cat: 'grain', baseMrp: 55, weights: ['500g', '1kg', '2kg'], img: IMG.flour },
+    { name: 'Ragi Flour', cat: 'grain', baseMrp: 65, weights: ['500g', '1kg', '2kg'], img: IMG.flour },
+    { name: 'Ragi Whole', cat: 'grain', baseMrp: 60, weights: ['500g', '1kg', '2kg'], img: IMG.millet },
+    { name: 'Pearl Millet (Kambu)', cat: 'grain', baseMrp: 58, weights: ['500g', '1kg', '2kg'], img: IMG.millet },
+    { name: 'Jowar Whole', cat: 'grain', baseMrp: 62, weights: ['500g', '1kg', '2kg'], img: IMG.millet },
+    { name: 'Foxtail Millet (Thinai)', cat: 'grain', baseMrp: 95, weights: ['500g', '1kg'], img: IMG.millet },
+    { name: 'Little Millet (Samai)', cat: 'grain', baseMrp: 100, weights: ['500g', '1kg'], img: IMG.millet },
+    { name: 'Kodo Millet (Varagu)', cat: 'grain', baseMrp: 95, weights: ['500g', '1kg'], img: IMG.millet },
+    { name: 'Thick Poha (Aval)', cat: 'grain', baseMrp: 55, weights: ['500g', '1kg'], img: IMG.rice },
+    { name: 'Red Aval', cat: 'grain', baseMrp: 65, weights: ['500g', '1kg'], img: IMG.rice },
+    { name: 'Sabudana Sago', cat: 'grain', baseMrp: 75, weights: ['250g', '500g', '1kg'], img: IMG.sugar },
+    { name: 'Roasted Vermicelli', cat: 'grain', baseMrp: 50, weights: ['400g', '850g', '1kg'], img: IMG.flour },
+    { name: 'Cane Sugar White', cat: 'grain', baseMrp: 52, weights: ['1kg', '2kg', '5kg'], img: IMG.sugar },
+    { name: 'Organic Jaggery Powder', cat: 'grain', baseMrp: 85, weights: ['500g', '1kg', '2kg'], img: IMG.sugar },
+    { name: 'Round Jaggery Block', cat: 'grain', baseMrp: 80, weights: ['500g', '1kg', '2kg'], img: IMG.sugar },
+    { name: 'Palm Jaggery (Karupatti)', cat: 'grain', baseMrp: 190, weights: ['250g', '500g', '1kg'], img: IMG.sugar },
+    { name: 'Iodized Table Salt', cat: 'grain', baseMrp: 28, weights: ['1kg', '2kg'], img: IMG.sugar },
+    { name: 'Crystal Sea Salt', cat: 'grain', baseMrp: 25, weights: ['1kg', '2kg'], img: IMG.sugar },
+    { name: 'Himalayan Pink Rock Salt', cat: 'grain', baseMrp: 75, weights: ['500g', '1kg'], img: IMG.sugar },
+    { name: 'Cashew Nuts Whole', cat: 'grain', baseMrp: 240, weights: ['100g', '250g', '500g', '1kg'], img: IMG.dryFruits },
+    { name: 'California Almonds', cat: 'grain', baseMrp: 230, weights: ['100g', '250g', '500g', '1kg'], img: IMG.dryFruits },
+    { name: 'Golden Raisins', cat: 'grain', baseMrp: 110, weights: ['100g', '250g', '500g'], img: IMG.dryFruits },
+    { name: 'Roasted Pistachios', cat: 'grain', baseMrp: 290, weights: ['100g', '250g', '500g'], img: IMG.dryFruits },
+    { name: 'Seedless Dates', cat: 'grain', baseMrp: 145, weights: ['250g', '500g', '1kg'], img: IMG.dryFruits },
+    { name: 'Wood Pressed Groundnut Oil', cat: 'oil', baseMrp: 265, weights: ['500ml', '1L', '2L', '5L'], img: IMG.oil },
+    { name: 'Wood Pressed Sesame Oil', cat: 'oil', baseMrp: 380, weights: ['500ml', '1L', '2L', '5L'], img: IMG.oil },
+    { name: 'Wood Pressed Virgin Coconut Oil', cat: 'oil', baseMrp: 290, weights: ['250ml', '500ml', '1L'], img: IMG.oil },
+    { name: 'Refined Cottonseed Oil', cat: 'oil', baseMrp: 165, weights: ['1L', '2L', '5L'], img: IMG.oil },
+    { name: 'Refined Palmolein Cooking Oil', cat: 'oil', baseMrp: 135, weights: ['1L', '2L', '5L'], img: IMG.oil },
+    { name: 'Extra Virgin Olive Oil', cat: 'oil', baseMrp: 490, weights: ['250ml', '500ml', '1L'], img: IMG.oil },
+    { name: 'A2 Bilona Cow Ghee', cat: 'oil', baseMrp: 580, weights: ['250ml', '500ml', '1L'], img: IMG.ghee },
+    { name: 'Pure Buffalo Ghee', cat: 'oil', baseMrp: 330, weights: ['200ml', '500ml', '1L'], img: IMG.ghee },
+    { name: 'Iluppai Oil (Mahua Lamp Oil)', cat: 'oil', baseMrp: 185, weights: ['500ml', '1L'], img: IMG.oil },
+    { name: 'Neem Oil Pure', cat: 'oil', baseMrp: 195, weights: ['250ml', '500ml', '1L'], img: IMG.oil },
+    { name: 'Wild Forest Raw Honey', cat: 'oil', baseMrp: 240, weights: ['250ml', '500ml', '1L'], img: IMG.honey },
+    { name: 'Cold Pressed Groundnut Oil', cat: 'oil', baseMrp: 230, weights: ['500ml', '1L', '2L', '5L'], img: IMG.oil },
+    { name: 'Cold Pressed Gingelly Oil', cat: 'oil', baseMrp: 340, weights: ['500ml', '1L', '2L', '5L'], img: IMG.oil },
+    { name: 'Pure Coconut Cooking Oil', cat: 'oil', baseMrp: 220, weights: ['500ml', '1L', '2L', '5L'], img: IMG.oil },
+    { name: 'Refined Rice Bran Oil', cat: 'oil', baseMrp: 175, weights: ['1L', '2L', '5L'], img: IMG.oil },
+    { name: 'Kachi Ghani Mustard Oil', cat: 'oil', baseMrp: 185, weights: ['500ml', '1L', '2L'], img: IMG.oil },
+    { name: 'Pure Cow Ghee', cat: 'oil', baseMrp: 350, weights: ['200ml', '500ml', '1L'], img: IMG.ghee },
+    { name: 'Pooja Deepam Oil', cat: 'oil', baseMrp: 160, weights: ['500ml', '1L', '2L'], img: IMG.oil },
+    { name: 'Pure Castor Oil', cat: 'oil', baseMrp: 140, weights: ['250ml', '500ml', '1L'], img: IMG.oil }
+  ];
+
+  const brandsList = ['SRM TRADERS', 'Gold Coin', 'Apple', 'Aachi', 'Sakthi', 'Udhayam', 'MTR', 'Tata Sampann', 'Kumbakonam Gold', 'Cauvery Farms'];
+
+  function buildFull500Catalog() {
+    const generated = [];
+    let counter = 1;
+    const weightMultipliers = {
+      '25g': 0.35, '50g': 0.55, '100g': 0.85,
+      '200g': 1, '200ml': 1, '250g': 1, '250ml': 1,
+      '400g': 1.85, '500g': 1.85, '500ml': 1.85,
+      '800g': 3.4, '850g': 3.4, '1kg': 3.4, '1L': 3.4,
+      '2kg': 6.5, '2L': 6.5, '5kg': 15.5, '5L': 15.5,
+      '10kg': 30, '25kg': 72
+    };
+
+    for (const template of productTemplates) {
+      for (const weight of template.weights) {
+        if (generated.length >= 492) break;
+        const multiplier = weightMultipliers[weight] || 1;
+        const isBulkBase = template.baseMrp >= 300 && (template.cat === 'grain' || template.cat === 'oil');
+        let rawMrp = isBulkBase ? Math.round((template.baseMrp / 5) * multiplier) : Math.round(template.baseMrp * multiplier);
+        rawMrp = Math.max(25, Math.round(rawMrp / 5) * 5);
+        const discountPct = 10 + (counter % 16);
+        const finalPrice = Math.max(20, Math.round((rawMrp * (100 - discountPct)) / 100));
+
+        generated.push({
+          id: `prd_${String(counter).padStart(3, '0')}`,
+          name: template.name,
+          cat: template.cat,
+          brand: brandsList[counter % brandsList.length],
+          weight,
+          mrp: rawMrp,
+          price: finalPrice,
+          rating: (4.1 + ((counter % 8) * 0.1)).toFixed(1),
+          ratingCount: String(32 + ((counter * 19) % 720)),
+          img: template.img
+        });
+        counter++;
+      }
+      if (generated.length >= 492) break;
+    }
+
+    let variantIdx = 0;
+    while (generated.length < 492) {
+      const template = productTemplates[variantIdx % productTemplates.length];
+      const weight = template.weights[variantIdx % template.weights.length];
+      const brand = brandsList[(variantIdx + 2) % brandsList.length];
+      const rawMrp = Math.max(45, template.baseMrp + ((variantIdx % 6) * 15));
+      generated.push({
+        id: `prd_${String(counter).padStart(3, '0')}`,
+        name: `${template.name} (${brand} Special)`,
+        cat: template.cat,
+        brand,
+        weight,
+        mrp: rawMrp,
+        price: Math.round(rawMrp * 0.83),
+        rating: (4.1 + ((variantIdx % 8) * 0.1)).toFixed(1),
+        ratingCount: String(40 + ((variantIdx * 17) % 540)),
+        img: template.img
+      });
+      counter++;
+      variantIdx++;
+    }
+
+    return [...baseCatalog, ...generated];
+  }
+
+  const catalog = buildFull500Catalog();
+
+  let cart = [];
+  let currentCategory = 'all';
+  let searchQuery = '';
+  let visibleCount = 20;
+  let filteredCatalog = [];
+  let currentModalProductId = null;
+  let sortMode = 'default';
+  let onlyHighDiscount = false;
+  let expressHighlight = false;
+  let couponApplied = false;
+  let deliveryType = 'Standard (30 mins)';
+  let deliveryTip = 0;
+  let giftPack = false;
+  let savedAddresses = [];
+  let currentCoordinates = null;
+  let toastTimer = null;
+
+  function imgFallback(img, label) {
+    if (img.dataset.fallbackDone) return;
+    img.dataset.fallbackDone = '1';
+    const text = encodeURIComponent(String(label || 'SRM').slice(0, 14));
+    img.src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="100%" height="100%" fill="%23f5efe6"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%23b33a1e" font-family="sans-serif" font-size="22" font-weight="bold">${text}</text></svg>`;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toastMsg');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  function updateCatalogView(resetCount = false) {
+    if (resetCount) visibleCount = 20;
+    const q = searchQuery.trim().toLowerCase();
+
+    filteredCatalog = catalog.filter(p => {
+      const matchCat = currentCategory === 'all' || p.cat === currentCategory;
+      const matchSearch = !q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q);
+      const disc = Math.round(((p.mrp - p.price) / p.mrp) * 100);
+      const matchDisc = !onlyHighDiscount || disc >= 20;
+      return matchCat && matchSearch && matchDisc;
+    });
+
+    if (sortMode === 'price_asc') filteredCatalog.sort((a, b) => a.price - b.price);
+    else if (sortMode === 'price_desc') filteredCatalog.sort((a, b) => b.price - a.price);
+    else if (sortMode === 'rating') filteredCatalog.sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating));
+
+    renderProducts();
+  }
+
+  function renderProducts() {
+    const list = document.getElementById('productList');
+    const displayed = filteredCatalog.slice(0, visibleCount);
+
+    if (displayed.length === 0) {
+      list.innerHTML = `<p style="padding:20px;color:#666;width:100%;text-align:center;">No items found.</p>`;
+      return;
+    }
+
+    const cards = displayed.map(p => {
+      const discount = Math.round(((p.mrp - p.price) / p.mrp) * 100);
+      const inCart = cart.find(i => i.id === p.id);
+      return `
+      <div class="p-card">
+        <div class="p-img-wrap" onclick="openProductModal('${p.id}')">
+          <img src="${p.img}" class="p-img" alt="${escapeHtml(p.name)}" loading="lazy" onerror="imgFallback(this,'${escapeHtml(p.cat)}')">
+          ${discount > 0 ? `<div class="discount-tag">${discount}% OFF</div>` : ''}
+          <button class="add-icon ${inCart ? 'in-cart' : ''}" onclick="event.stopPropagation(); addToCart('${p.id}')">${inCart ? inCart.qty : '+'}</button>
+        </div>
+        <div class="p-brand"><span style="color:#b33a1e;">■</span> ${escapeHtml(p.brand)}</div>
+        <div class="p-title" onclick="openProductModal('${p.id}')">${escapeHtml(p.name)}</div>
+        <div class="p-pricing">
+          <span class="p-old">₹${p.mrp}</span>
+          <span class="p-new">₹${p.price}</span>
+        </div>
+        <div class="p-rating">
+          <span class="star-box">★ ${p.rating}</span>
+          <span class="rating-count">(${p.ratingCount})</span>
+        </div>
+        <div class="p-store">${escapeHtml(p.weight)} Pack${expressHighlight ? ' • ⚡ 15m' : ''}</div>
+      </div>`;
+    }).join('');
+
+    const remaining = filteredCatalog.length - displayed.length;
+    const moreCard = remaining > 0
+      ? `<button class="load-more-card" onclick="loadMoreProducts()"><span>+ Load More</span><span style="font-size:0.75rem; color:#666;">${remaining} more</span></button>`
+      : '';
+
+    list.innerHTML = cards + moreCard;
+  }
+
+  function loadMoreProducts() {
+    visibleCount += 20;
+    renderProducts();
+  }
+
+  function filterCategory(cat) {
+    currentCategory = cat;
+    searchQuery = '';
+    document.getElementById('searchInput').value = '';
+
+    document.querySelectorAll('.tab-btn, .cat-item, .bottom-nav .nav-item[data-cat]').forEach(el => {
+      el.classList.toggle('active', el.dataset.cat === cat);
+    });
+
+    const titles = { all: 'Top Picks to explore', spice: 'SPICES Collection', pulse: 'DALS Collection', grain: 'RICE & GRAINS Collection', oil: 'OILS & GHEE Collection' };
+    document.getElementById('sectionTitle1').innerText = titles[cat] || 'Products';
+    document.getElementById('sectionSubtitle').innerText = cat === 'all' ? 'Premium quality spices & groceries' : `Showing ${cat} products`;
+
+    updateCatalogView(true);
+  }
+
+  function toggleDiscountFilter() {
+    onlyHighDiscount = !onlyHighDiscount;
+    document.getElementById('discountFilterBtn').classList.toggle('active', onlyHighDiscount);
+    document.getElementById('allFilterBtn').classList.remove('active');
+    updateCatalogView(true);
+  }
+
+  function cycleSort() {
+    const order = ['default', 'price_asc', 'price_desc', 'rating'];
+    const labels = { default: 'Sort: Featured ▼', price_asc: 'Price: Low → High', price_desc: 'Price: High → Low', rating: 'Top Rated ★' };
+    sortMode = order[(order.indexOf(sortMode) + 1) % order.length];
+    const btn = document.getElementById('sortBtn');
+    btn.textContent = labels[sortMode];
+    btn.classList.toggle('active', sortMode !== 'default');
+    updateCatalogView(true);
+  }
+
+  function toggleExpressBadge() {
+    expressHighlight = !expressHighlight;
+    document.getElementById('expressFilterBtn').classList.toggle('active', expressHighlight);
+    renderProducts();
+    showToast(expressHighlight ? '15-min Kumbakonam express highlighted' : 'Express filter cleared');
+  }
+
+  function resetFilters() {
+    onlyHighDiscount = false;
+    expressHighlight = false;
+    sortMode = 'default';
+    document.getElementById('discountFilterBtn').classList.remove('active');
+    document.getElementById('expressFilterBtn').classList.remove('active');
+    document.getElementById('sortBtn').classList.remove('active');
+    document.getElementById('sortBtn').textContent = 'Sort: Featured ▼';
+    document.getElementById('allFilterBtn').classList.add('active');
+    filterCategory('all');
+  }
+
+  function handleSearch() {
+    searchQuery = document.getElementById('searchInput').value;
+    updateCatalogView(true);
+  }
+
+  function scrollToProducts() {
+    document.getElementById('productList').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function openProductModal(id) {
+    const p = catalog.find(x => x.id === id);
+    if (!p) return;
+    currentModalProductId = id;
+    document.getElementById('pm-img').src = p.img;
+    document.getElementById('pm-brand').innerHTML = `<span style="color:#b33a1e;">■</span> ${escapeHtml(p.brand)}`;
+    document.getElementById('pm-title').innerText = p.name;
+    document.getElementById('pm-price').innerText = `₹${p.price}`;
+    document.getElementById('pm-mrp').innerText = `₹${p.mrp}`;
+    const discount = Math.round(((p.mrp - p.price) / p.mrp) * 100);
+    document.getElementById('pm-discount').innerText = `${discount}% OFF`;
+    document.getElementById('pm-rating').innerHTML = `★ ${p.rating}`;
+    document.getElementById('pm-ratings-count').innerText = `(${p.ratingCount} reviews)`;
+    document.getElementById('pm-weight').innerText = p.weight;
+    document.getElementById('prodModalOverlay').classList.add('open');
+    document.body.classList.add('no-scroll');
+  }
+
+  function closeProductModal(e) {
+    if (e && e.target !== document.getElementById('prodModalOverlay')) return;
+    document.getElementById('prodModalOverlay').classList.remove('open');
+    document.body.classList.remove('no-scroll');
+  }
+
+  function addFromModal() {
+    if (currentModalProductId) {
+      addToCart(currentModalProductId);
+      closeProductModal();
+    }
+  }
+
+  function addToCart(id) {
+    const product = catalog.find(p => p.id === id);
+    if (!product) return;
+    const existing = cart.find(item => item.id === id);
+    if (existing) existing.qty++;
+    else cart.push({ ...product, qty: 1 });
+    updateCart();
+    showToast(`Added ${product.name}`);
+  }
+
+  function updateCart() {
+    const cartBody = document.getElementById('cartBody');
+    const cartTotal = document.getElementById('cartTotal');
+    const cartCount = document.getElementById('cartCount');
+
+    if (cart.length === 0) {
+      cartBody.innerHTML = '<div class="cart-empty">Your cart is empty.</div>';
+      cartTotal.innerText = '₹0';
+      cartCount.innerText = '0';
+      couponApplied = false;
+      renderProducts();
+      return;
+    }
+
+    let total = 0;
+    let count = 0;
+    cartBody.innerHTML = cart.map((item, index) => {
+      total += item.price * item.qty;
+      count += item.qty;
+      return `
+        <div class="cart-item">
+          <div class="cart-item-info">
+            <strong>${escapeHtml(item.name)}</strong>
+            <span>${escapeHtml(item.weight)} • ₹${item.price}</span>
+            <div class="qty-controls">
+              <button class="qty-btn" onclick="changeQty(${index}, -1)">−</button>
+              <span>${item.qty}</span>
+              <button class="qty-btn" onclick="changeQty(${index}, 1)">+</button>
+            </div>
+          </div>
+          <div class="cart-item-price">₹${item.price * item.qty}</div>
+        </div>`;
+    }).join('');
+
+    cartTotal.innerText = `₹${total}`;
+    cartCount.innerText = count;
+    renderProducts();
+  }
+
+  function changeQty(index, change) {
+    cart[index].qty += change;
+    if (cart[index].qty <= 0) cart.splice(index, 1);
+    updateCart();
+  }
+
+  function openCart() {
+    document.getElementById('cartDrawer').classList.add('open');
+    document.getElementById('overlay').classList.add('open');
+    document.body.classList.add('no-scroll');
+  }
+
+  function closeCart() {
+    document.getElementById('cartDrawer').classList.remove('open');
+    document.getElementById('overlay').classList.remove('open');
+    if (!document.getElementById('checkoutScreen').classList.contains('open')) {
+      document.body.classList.remove('no-scroll');
+    }
+  }
+
+  function openCheckoutScreen() {
+    if (cart.length === 0) {
+      showToast('Add at least one item first');
+      return;
+    }
+    closeCart();
+    renderCheckoutItems();
+    document.getElementById('checkoutScreen').classList.add('open');
+    document.body.classList.add('no-scroll');
+  }
+
+  function closeCheckoutScreen() {
+    document.getElementById('checkoutScreen').classList.remove('open');
+    document.body.classList.remove('no-scroll');
+  }
+
+  function getCheckoutTotals() {
+    let mrpTotal = 0;
+    let subtotal = 0;
+    cart.forEach(item => {
+      mrpTotal += item.mrp * item.qty;
+      subtotal += item.price * item.qty;
+    });
+    const freeCash = subtotal > 20 ? 20 : 0;
+    if (subtotal < 150) couponApplied = false;
+    const couponDisc = couponApplied ? 20 : 0;
+    const toPay = Math.max(0, subtotal - freeCash - couponDisc + deliveryTip);
+    const totalSaved = Math.max(0, (mrpTotal - subtotal) + freeCash + couponDisc);
+    return { mrpTotal, subtotal, freeCash, couponDisc, toPay, totalSaved };
+  }
+
+  function toggleCoupon() {
+    const { subtotal } = getCheckoutTotals();
+    if (subtotal < 150) {
+      showToast(`Add ₹${150 - subtotal} more to unlock FLAT20`);
+      return;
+    }
+    couponApplied = !couponApplied;
+    renderCheckoutItems();
+  }
+
+  function toggleGiftPack() {
+    giftPack = !giftPack;
+    renderCheckoutItems();
+  }
+
+  function switchDeliveryTab(tab, el) {
+    document.querySelectorAll('.d-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('tabPanelType').style.display = tab === 'type' ? 'block' : 'none';
+    document.getElementById('tabPanelTip').style.display = tab === 'tip' ? 'flex' : 'none';
+    document.getElementById('tabPanelNote').style.display = tab === 'note' ? 'block' : 'none';
+  }
+
+  function setTip(amount, el) {
+    deliveryTip = amount;
+    document.querySelectorAll('.tip-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    renderCheckoutItems();
+  }
+
+  async function localApi(path, options = {}) {
+    const response = await fetch(path, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Local database request failed');
+    return data;
+  }
+
+  function updateLocationHeader(address) {
+    const value = String(address || '').trim();
+    document.getElementById('headerLocation').textContent = value || 'Kumbakonam, Tamil Nadu';
+  }
+
+  async function refreshSavedAddresses(preferredId = '') {
+    const data = await localApi('/api/addresses');
+    savedAddresses = data.addresses;
+    const select = document.getElementById('savedAddressSelect');
+    select.replaceChildren(new Option('Enter a new address', ''));
+    for (const address of savedAddresses) {
+      select.add(new Option(`${address.label}: ${address.address}`, String(address.id)));
+    }
+    if (preferredId) select.value = String(preferredId);
+  }
+
+  function selectSavedAddress(id) {
+    const address = savedAddresses.find(item => String(item.id) === String(id));
+    const field = document.getElementById('deliveryAddressInput');
+    if (!address) {
+      field.value = '';
+      document.getElementById('deliveryAddressLabel').value = 'Home';
+      currentCoordinates = null;
+      updateLocationHeader('');
+      return;
+    }
+    field.value = address.address;
+    document.getElementById('deliveryAddressLabel').value = address.label;
+    document.getElementById('rememberAddress').checked = true;
+    currentCoordinates = address.latitude === null || address.latitude === undefined
+      ? null
+      : { latitude: address.latitude, longitude: address.longitude };
+    document.getElementById('locationStatus').textContent = currentCoordinates
+      ? `Saved GPS: ${currentCoordinates.latitude.toFixed(5)}, ${currentCoordinates.longitude.toFixed(5)}`
+      : 'Saved address selected.';
+    updateLocationHeader(address.address);
+  }
+
+  function onDeliveryAddressInput() {
+    document.getElementById('savedAddressSelect').value = '';
+    if (!currentCoordinates) document.getElementById('locationStatus').textContent = '';
+    updateLocationHeader(document.getElementById('deliveryAddressInput').value);
+  }
+
+  function getAddressPayload() {
+    const address = document.getElementById('deliveryAddressInput').value.trim();
+    if (!address) throw new Error('Enter your delivery address first');
+    return {
+      label: document.getElementById('deliveryAddressLabel').value.trim() || 'Home',
+      address,
+      ...(currentCoordinates || {})
+    };
+  }
+
+  async function saveDeliveryAddress() {
+    try {
+      const result = await localApi('/api/addresses', {
+        method: 'POST',
+        body: JSON.stringify(getAddressPayload())
+      });
+      await refreshSavedAddresses(result.address.id);
+      selectSavedAddress(result.address.id);
+      showToast('Address saved on this computer');
+    } catch (error) {
+      showToast(error.message);
+    }
+  }
+
+  function useCurrentLocation() {
+    const status = document.getElementById('locationStatus');
+    if (!navigator.geolocation) {
+      status.textContent = 'GPS is not available in this browser. Enter the address manually.';
+      return;
+    }
+    status.textContent = 'Requesting location permission...';
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        currentCoordinates = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude
+        };
+        status.textContent = `GPS ready: ${currentCoordinates.latitude.toFixed(5)}, ${currentCoordinates.longitude.toFixed(5)}. Add the street address above.`;
+      },
+      error => {
+        const reason = error.code === error.PERMISSION_DENIED
+          ? 'Location permission was denied.'
+          : error.code === error.POSITION_UNAVAILABLE
+            ? 'Your location is unavailable.'
+            : 'Could not get your location in time.';
+        status.textContent = `${reason} Enter the address manually.`;
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  }
+
+  async function openOrderHistory() {
+    const overlay = document.getElementById('historyOverlay');
+    const sheet = document.getElementById('historySheet');
+    overlay.classList.add('open');
+    sheet.classList.add('open');
+    document.body.classList.add('no-scroll');
+    const list = document.getElementById('orderHistoryList');
+    list.textContent = 'Loading orders...';
+    try {
+      const { orders } = await localApi('/api/orders?limit=20');
+      list.replaceChildren();
+      if (!orders.length) {
+        list.textContent = 'No orders saved on this computer yet.';
+        return;
+      }
+      for (const order of orders) {
+        const card = document.createElement('article');
+        card.className = 'history-order';
+        const date = new Date(order.createdAt).toLocaleString();
+        const items = order.items.map(item => `${item.name} x${item.qty}`).join(', ');
+        card.textContent = `Order ${order.id.slice(0, 8)} · ${date}\n${items}\n${order.address}\nTotal: ₹${order.total}`;
+        list.appendChild(card);
+      }
+    } catch (error) {
+      list.textContent = `Could not load order history: ${error.message}`;
+    }
+  }
+
+  function closeOrderHistory() {
+    document.getElementById('historyOverlay').classList.remove('open');
+    document.getElementById('historySheet').classList.remove('open');
+    document.body.classList.remove('no-scroll');
+  }
+
+  function renderCheckoutItems() {
+    const list = document.getElementById('checkoutItemsList');
+    const html = cart.map((item, index) => `
+      <div class="c-item" style="flex-direction:column; border:none; padding-bottom:0; margin-bottom:15px;">
+        <div style="display:flex; justify-content:space-between; width:100%;">
+          <div>
+            <div class="c-item-name"><div class="veg-icon"></div> ${escapeHtml(item.name)} (${escapeHtml(item.weight)})</div>
+          </div>
+          <div class="c-item-price">
+            <span class="old">₹${item.mrp * item.qty}</span>
+            <span class="new">₹${item.price * item.qty}</span>
+          </div>
+        </div>
+        <div class="c-item-controls">
+          <div class="qty-box">
+            <button onclick="changeCheckoutQty(${index}, -1)">−</button>
+            <span>${item.qty}</span>
+            <button onclick="changeCheckoutQty(${index}, 1)">+</button>
+          </div>
+        </div>
+      </div>`).join('') + `
+      <div class="action-row">
+        <button class="action-btn" onclick="closeCheckoutScreen(); openCart();">+ Add Items</button>
+        <button class="action-btn ${giftPack ? 'active' : ''}" onclick="toggleGiftPack()">🎁 ${giftPack ? 'Gift Pack Added' : 'Bulk / Gift Pack'}</button>
+        <button class="action-btn" onclick="switchDeliveryTab('note', document.querySelectorAll('.d-tab')[2])">📝 Delivery Note</button>
+      </div>`;
+
+    list.innerHTML = html;
+
+    const { mrpTotal, toPay, totalSaved } = getCheckoutTotals();
+    document.getElementById('checkoutOldTotal').innerText = `₹${mrpTotal}`;
+    document.getElementById('checkoutNewTotal').innerText = `₹${toPay}`;
+    document.getElementById('checkoutSavingsBanner').innerHTML = `<span>✨</span> ₹${totalSaved} saved on this order!`;
+    document.getElementById('checkoutSavedLine').innerText = `₹${totalSaved} saved on the total!`;
+
+    const couponStatus = document.getElementById('couponStatus');
+    couponStatus.textContent = couponApplied ? '✓ FLAT20 Applied' : 'Apply ›';
+    couponStatus.style.color = couponApplied ? 'var(--green)' : 'var(--primary)';
+  }
+
+  function changeCheckoutQty(index, change) {
+    cart[index].qty += change;
+    if (cart[index].qty <= 0) {
+      cart.splice(index, 1);
+      if (cart.length === 0) {
+        closeCheckoutScreen();
+        updateCart();
+        return;
+      }
+    }
+    updateCart();
+    renderCheckoutItems();
+  }
+
+  function openLoginSheet() {
+    document.getElementById('loginSheet').classList.add('open');
+    document.getElementById('loginOverlay').classList.add('open');
+  }
+
+  function closeLoginSheet() {
+    document.getElementById('loginSheet').classList.remove('open');
+    document.getElementById('loginOverlay').classList.remove('open');
+  }
+
+  const phoneInput = document.getElementById('phoneInput');
+  const continueBtn = document.getElementById('continueBtn');
+
+  function onPhoneInput() {
+    phoneInput.value = phoneInput.value.replace(/\D/g, '').slice(0, 10);
+    checkPhone();
+  }
+
+  function typeNum(num) {
+    if (phoneInput.value.length < 10) {
+      phoneInput.value += num;
+      checkPhone();
+    }
+  }
+
+  function deleteNum() {
+    phoneInput.value = phoneInput.value.slice(0, -1);
+    checkPhone();
+  }
+
+  function checkPhone() {
+    continueBtn.classList.toggle('active', phoneInput.value.length === 10);
+  }
+
+  async function submitOrder() {
+    if (phoneInput.value.length < 10) {
+      showToast('Enter a valid 10-digit mobile number');
+      return;
+    }
+
+    let orderWindow = null;
+    continueBtn.disabled = true;
+    try {
+      const address = getAddressPayload();
+      const note = document.getElementById('deliveryInstructionInput').value.trim();
+      orderWindow = window.open('about:blank', '_blank');
+      const { order } = await localApi('/api/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...address,
+          phone: phoneInput.value,
+          deliveryType,
+          tip: deliveryTip,
+          couponApplied,
+          giftPack,
+          note,
+          rememberAddress: document.getElementById('rememberAddress').checked,
+          items: cart.map(({ name, weight, price, mrp, qty }) => ({ name, weight, price, mrp, qty }))
+        })
+      });
+
+      let msg = `Hi SRM TRADERS! I'd like to place order ${order.id.slice(0, 8)}:\n\n`;
+      order.items.forEach((item, i) => {
+        msg += `${i + 1}. ${item.name} (${item.weight}) x ${item.qty} = ₹${item.price * item.qty}\n`;
+      });
+      msg += `\nDelivery: ${order.deliveryType}`;
+      if (order.tip > 0) msg += `\nTip: ₹${order.tip}`;
+      if (order.couponApplied) msg += `\nCoupon: FLAT20 (-₹20)`;
+      if (order.giftPack) msg += `\nPacking: Bulk / Gift Pack requested`;
+      if (order.note) msg += `\nNote: ${order.note}`;
+      msg += `\nFinal Payable: ₹${order.total}`;
+      msg += `\n\nCustomer Phone: +91 ${order.phone}`;
+      msg += `\nDelivery Address: ${order.address}`;
+      if (order.latitude !== null && order.latitude !== undefined) {
+        msg += `\nMap: https://maps.google.com/?q=${order.latitude},${order.longitude}`;
+      }
+
+      const waUrl = `https://wa.me/916382143440?text=${encodeURIComponent(msg)}`;
+      closeLoginSheet();
+      closeCheckoutScreen();
+      cart = [];
+      couponApplied = false;
+      deliveryTip = 0;
+      giftPack = false;
+      phoneInput.value = '';
+      continueBtn.classList.remove('active');
+      updateCart();
+      if (orderWindow) orderWindow.location.href = waUrl;
+      else {
+        showToast('Order saved. Opening WhatsApp...');
+        window.location.href = waUrl;
+      }
+    } catch (error) {
+      if (orderWindow) orderWindow.close();
+      showToast(error.message);
+    } finally {
+      continueBtn.disabled = false;
+    }
+  }
+
+  refreshSavedAddresses().catch(error => showToast(`Local database unavailable: ${error.message}`));
+  updateCatalogView(true);
+</script>
+
+<script>
+    let isChatOpen = false;
+    let isGenerating = false;
+    let conversationHistory = [];
+
+    const chatWindow = document.getElementById('chat-window');
+    const chatMessages = document.getElementById('chat-messages');
+    const chatInput = document.getElementById('chat-input');
+    const sendBtn = document.getElementById('send-btn');
+    const iconOpen = document.getElementById('launcher-icon-open');
+    const iconClose = document.getElementById('launcher-icon-close');
+
+    function toggleChat(forceState) {
+        isChatOpen = typeof forceState === 'boolean' ? forceState : !isChatOpen;
+        chatWindow.classList.toggle('open', isChatOpen);
+        iconOpen.style.display = isChatOpen ? 'none' : 'inline';
+        iconClose.style.display = isChatOpen ? 'inline' : 'none';
+        if (isChatOpen) setTimeout(() => chatInput.focus(), 100);
+    }
+
+    function clearChat() {
+        conversationHistory = [];
+        chatMessages.innerHTML = `
+            <div class="chat-row">
+                <div class="chat-avatar-sm">🤖</div>
+                <div class="chat-bubble-bot">Conversation reset! How else can I assist you?</div>
+            </div>`;
+    }
+
+    function sendSuggestedPrompt(text) {
+        if (!isChatOpen) toggleChat(true);
+        if (isGenerating) return;
+        sendChatMessage(text);
+    }
+
+    function formatMessageText(text) {
+        return escapeHtml(text)
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\n/g, '<br>');
+    }
+
+    function appendMessage(role, text) {
+        const wrapper = document.createElement('div');
+        if (role === 'user') {
+            wrapper.className = 'chat-row user';
+            wrapper.innerHTML = `<div class="chat-bubble-user">${formatMessageText(text)}</div>`;
+        } else {
+            wrapper.className = 'chat-row';
+            wrapper.innerHTML = `<div class="chat-avatar-sm">🤖</div><div class="chat-bubble-bot">${formatMessageText(text)}</div>`;
+        }
+        chatMessages.appendChild(wrapper);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function showTypingIndicator() {
+        const indicator = document.createElement('div');
+        indicator.id = 'typing-indicator';
+        indicator.className = 'chat-row';
+        indicator.innerHTML = `
+            <div class="chat-avatar-sm">🤖</div>
+            <div class="chat-bubble-bot"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+        chatMessages.appendChild(indicator);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function removeTypingIndicator() {
+        document.getElementById('typing-indicator')?.remove();
+    }
+
+    function findCatalogMatches(query) {
+        const words = query.toLowerCase().split(/\W+/).filter(w => w.length >= 3);
+        if (!words.length) return [];
+        return catalog
+          .filter(p => words.some(w => p.name.toLowerCase().includes(w) || p.cat.toLowerCase().includes(w)))
+          .slice(0, 6)
+          .map(({ name, weight, price, mrp, cat }) => ({ name, weight, price, mrp, cat }));
+    }
+
+    async function sendChatMessage(userText) {
+        const clean = userText.trim();
+        if (!clean || isGenerating) return;
+
+        isGenerating = true;
+        sendBtn.disabled = true;
+        appendMessage('user', clean);
+        conversationHistory.push({ role: 'user', parts: [{ text: clean }] });
+        showTypingIndicator();
+
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    history: conversationHistory,
+                    catalogMatches: findCatalogMatches(clean),
+                    cart: cart.map(({ name, weight, price, qty }) => ({ name, weight, price, qty }))
+                })
+            });
+            const data = await res.json();
+            removeTypingIndicator();
+            if (!res.ok || !data.reply) throw new Error(data.error || 'Request failed');
+            appendMessage('model', data.reply);
+            conversationHistory.push({ role: 'model', parts: [{ text: data.reply }] });
+        } catch {
+            removeTypingIndicator();
+            appendMessage('model', "Sorry, I'm having trouble connecting right now. Please try again in a moment.");
+        } finally {
+            isGenerating = false;
+            sendBtn.disabled = false;
+            chatInput.focus();
+        }
+    }
+
+    function handleChatSubmit(event) {
+        event.preventDefault();
+        const userText = chatInput.value;
+        if (!userText.trim() || isGenerating) return;
+        chatInput.value = '';
+        sendChatMessage(userText);
+    }
+</script>
+
+</body>
+</html>

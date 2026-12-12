@@ -1,0 +1,14 @@
+{
+  "name": "srm-traders-store",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SRM Traders storefront with local AI assistant backend",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test.mjs"
+  }
+}
